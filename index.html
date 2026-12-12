@@ -313,6 +313,11 @@ body.phone #wm{display:none}
   #qbar{bottom:70px;padding:7px 9px;gap:7px}#qbText{font-size:15px}#qbNum{font-size:13px}#qbTime{font-size:18px;min-width:38px}
   #hud .chip{font-size:12px;padding:6px 10px}
 }
+
+#hud:has(#musicMenu[open]){z-index:12}
+#musicMenu{position:relative;pointer-events:auto}#musicMenu>summary{cursor:pointer;list-style:none}#musicMenu>summary::-webkit-details-marker{display:none}
+.musicBox{position:fixed;top:70px;left:10px;width:340px;max-width:calc(100vw - 24px);max-height:70dvh;overflow:auto;background:#182237;color:#f1f5f9;border:1px solid #475569;border-radius:14px;padding:16px;box-shadow:0 8px 30px #0008;z-index:100;display:grid;gap:12px;font-size:13px;white-space:normal}
+.musicBox select{width:100%;min-width:0}.musicBox a{color:#93c5fd}.musicBox input[type=range]{display:block;width:100%;margin-top:8px}.musicBox ul{padding-left:20px}.musicBox p{margin:0}.musicBox summary{cursor:pointer}.musicBox button{min-height:40px}
 </style>
 </head>
 <body>
@@ -355,6 +360,17 @@ body.phone #wm{display:none}
     <span class="chip" id="modeBadge" hidden>데모 모드</span>
     <button class="chip" id="camBtn" title="시점 초기화">🎥</button>
     <button class="chip" id="bgmBtn" title="배경음 켜기/끄기">🎵 ON</button>
+    <details id="musicMenu"><summary class="chip">🎶 음악 목록</summary>
+      <div class="musicBox">
+        <b>골든벨 배경음 · 10곡 순서대로 반복</b>
+        <select id="musicTrack" class="inp" aria-label="배경음 선택"></select>
+        <div style="display:flex;gap:6px"><button class="btn" id="musicPrev" aria-label="이전 곡">⏮</button><button class="btn" id="musicPlay">▶ 재생</button><button class="btn" id="musicNext" aria-label="다음 곡">⏭</button></div>
+        <label>음악 음량 <output id="musicVolumeValue">20%</output><input id="musicVolume" type="range" min="0" max="100" value="20" aria-label="음악 음량"></label>
+        <p id="musicStatus" class="hintTxt" role="status"></p>
+        <p class="hintTxt">교사 기기와 스피커에서 재생하세요. 학생 기기는 기본 OFF입니다. 곡 선택은 이 기기에만 적용됩니다.</p>
+        <details><summary>음원 출처 · 이용 조건</summary><p class="hintTxt">Music by Kevin MacLeod (<a href="https://incompetech.com/" target="_blank" rel="noopener">incompetech.com</a>). Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons: By Attribution 4.0</a>. 재생용 64 kbps MP3로 재인코딩했으며 곡을 자르지 않았습니다.</p><ul id="musicCredits" class="hintTxt"></ul><p class="hintTxt">행사 영상·방송에 음악을 사용하면 설명란·프로그램에도 사용한 곡명, 작곡가, 출처와 라이선스를 표시해 주세요.</p></details>
+      </div>
+    </details>
     <button class="chip" id="muteBtn" title="모든 소리 켜기/끄기">🔊</button>
     <button class="chip" id="exitBtn" title="메인화면으로 나가기">🚪 나가기</button>
     <button class="chip" id="rosterBtn" title="참석자 명단 보이기/숨기기">👥 명단</button>
@@ -972,7 +988,7 @@ function inputVec(){
 }
 
 /* =========================================================
-   사운드 : 효과음 + 배경음 (Web Audio로 직접 연주 — 음원 파일 없음)
+   사운드 : 효과음 (Web Audio) + 배경음 재생 목록 (MP3)
    ========================================================= */
 let AC = null, SFX = null, NOISE = null;
 function unlockAudio(){
@@ -1078,76 +1094,120 @@ document.addEventListener('click', e => {
   UI_SFX[BTN_SFX[b.id] || 'pop'](t);
 }, true);
 
-/* --- 배경음 : 평화(calm) · 긴박(tense) · 긴장(suspense) --- */
-const BGM = {on:true, mode:null, step:0, nextT:0, master:null, gains:{}, mel:76, timer:null};
+/* --- 골든벨 배경음 · CC BY 4.0, 출처는 음악 메뉴 참고 --- */
+const MUSIC_TRACKS = [
+  {
+    "title": "Happy Happy Game Show",
+    "use": "입장 · 오프닝",
+    "src": "assets/music/01.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Happy%20Happy%20Game%20Show.mp3"
+  },
+  {
+    "title": "Carefree",
+    "use": "편안한 대기",
+    "src": "assets/music/02.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"
+  },
+  {
+    "title": "Life of Riley",
+    "use": "쉬는 시간",
+    "src": "assets/music/03.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3"
+  },
+  {
+    "title": "Monkeys Spinning Monkeys",
+    "use": "밝은 진행",
+    "src": "assets/music/04.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3"
+  },
+  {
+    "title": "Fluffing a Duck",
+    "use": "유쾌한 전환",
+    "src": "assets/music/05.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3"
+  },
+  {
+    "title": "Sneaky Snitch",
+    "use": "문제 풀이",
+    "src": "assets/music/06.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3"
+  },
+  {
+    "title": "Thinking Music",
+    "use": "생각하는 시간",
+    "src": "assets/music/07.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Thinking%20Music.mp3"
+  },
+  {
+    "title": "Cipher",
+    "use": "도전 · 집중",
+    "src": "assets/music/08.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cipher2.mp3"
+  },
+  {
+    "title": "Local Forecast - Elevator",
+    "use": "휴식 · 집계",
+    "src": "assets/music/09.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast%20-%20Elevator.mp3"
+  },
+  {
+    "title": "Pixelland",
+    "use": "마무리 · 축하",
+    "src": "assets/music/10.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixelland.mp3"
+  }
+];
+const BGM = {on:true, index:0, volume:.2, audio:null, request:0};
+try {
+  const pref=JSON.parse(localStorage.getItem('mokil_goldenbell_music_v1') || '{}');
+  if(Number.isInteger(pref.index) && pref.index>=0 && pref.index<MUSIC_TRACKS.length) BGM.index=pref.index;
+  if(typeof pref.volume==='number' && Number.isFinite(pref.volume) && pref.volume>=0 && pref.volume<=1) BGM.volume=pref.volume;
+} catch {}
+function bgmSave(){try{localStorage.setItem('mokil_goldenbell_music_v1',JSON.stringify({index:BGM.index,volume:BGM.volume}));}catch{}}
+function bgmStatus(message){$('musicStatus').textContent=message || `${BGM.on && !S.mute && BGM.volume>0 ? '재생' : '일시정지'} · ${MUSIC_TRACKS[BGM.index].title}`;}
 function bgmInit(){
-  if (BGM.master || !AC) return;
-  BGM.master = AC.createGain(); BGM.master.gain.value = (BGM.on && !S.mute) ? .5 : 0; BGM.master.connect(AC.destination);
-  for (const m of ['calm', 'tense', 'suspense']){ const g = AC.createGain(); g.gain.value = 0; g.connect(BGM.master); BGM.gains[m] = g; }
-  BGM.nextT = AC.currentTime + .1;
-  BGM.timer = setInterval(bgmSchedule, 25);
+  if(!S.net || !BGM.on || S.mute || BGM.volume===0 || BGM.audio) return;
+  const audio=BGM.audio=new Audio();audio.preload='none';
+  audio.onended=()=>{if(BGM.on && !S.mute && BGM.volume>0) bgmChoose(BGM.index+1);};
+  audio.onerror=()=>{setBgm(false);bgmStatus('음악을 불러오지 못했습니다. 인터넷 연결을 확인하고 다른 곡을 선택해 주세요.');};
+  bgmChoose(BGM.index);
 }
-function bgmApplyVolume(){ if (BGM.master) BGM.master.gain.setTargetAtTime((BGM.on && !S.mute) ? .5 : 0, AC.currentTime, .15); }
-function bgmWanted(){
-  const ph = S.game.phase;
-  if (ph === 'question') return 'tense';
-  if (ph === 'judging' || ph === 'locked') return 'suspense';
-  return 'calm';
+function bgmApplyVolume(){
+  const request=++BGM.request,audio=BGM.audio;
+  bgmStatus();
+  if(!audio){bgmInit();return;}
+  audio.volume=BGM.volume;
+  if(!S.net || !BGM.on || S.mute || BGM.volume===0){audio.pause();return;}
+  const attempt=audio.play();
+  if(attempt?.catch) attempt.catch(()=>{if(request===BGM.request && BGM.on && !S.mute){setBgm(false);bgmStatus('재생이 멈췄습니다. ▶ 재생 버튼을 눌러 주세요.');}});
 }
-function bgmStepDur(mode){
-  if (mode === 'tense'){
-    const g = S.game, left = clamp((g.endAt - NOW())/1000, 0, g.dur || 15), k = 1 - left/(g.dur || 15);
-    return 60/(126 + k*48)/4;                          // 남은 시간이 줄수록 빨라짐 (126 → 174 BPM)
-  }
-  return mode === 'suspense' ? 60/72/4 : 60/92/4;
+function bgmChoose(index){
+  BGM.index=(index%MUSIC_TRACKS.length+MUSIC_TRACKS.length)%MUSIC_TRACKS.length;
+  $('musicTrack').value=String(BGM.index);bgmSave();
+  if(BGM.audio){BGM.audio.pause();BGM.audio.src=MUSIC_TRACKS[BGM.index].src;BGM.audio.load();}
+  bgmApplyVolume();
 }
-function bgmSchedule(){
-  if (!AC || AC.state !== 'running') return;
-  const want = bgmWanted();
-  if (want !== BGM.mode){
-    for (const [m, g] of Object.entries(BGM.gains)) g.gain.setTargetAtTime(m === want ? 1 : 0, AC.currentTime, m === want ? .25 : .12);
-    BGM.mode = want; BGM.step = 0; BGM.nextT = Math.max(BGM.nextT, AC.currentTime + .05);
-  }
-  if (BGM.nextT < AC.currentTime - .5) BGM.nextT = AC.currentTime + .05;   // 탭이 잠들었다 깨면 건너뛰기
-  if (!BGM.on || S.mute){ BGM.nextT = AC.currentTime + .05; return; }
-  while (BGM.nextT < AC.currentTime + .12){
-    playStep(BGM.mode, BGM.step, BGM.nextT);
-    BGM.nextT += bgmStepDur(BGM.mode); BGM.step++;
-  }
+function setBgm(on){
+  BGM.on=on;$('bgmBtn').textContent=on?'🎵 ON':'🎵 OFF';$('bgmBtn').style.opacity=on?1:.6;
+  $('musicPlay').textContent=on?'⏸ 일시정지':'▶ 재생';
+  try{localStorage.setItem('oxplaza_bgm_'+S.role,on?'1':'0');}catch{}
+  bgmApplyVolume();
 }
-const CALM = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]];      // C - Am - F - G
-const TENSE = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];     // Am - F - Dm - E
-const PENTA = [72, 74, 76, 79, 81, 84];
-function playStep(mode, s, t){
-  const D = BGM.gains[mode], st = s % 16;
-  if (mode === 'calm'){
-    const ch = CALM[Math.floor(s/16) % 4];
-    if (st === 0){ ch.forEach(m => tone(D, mtof(m), t, 2.6, 'triangle', .028, {attack:.35, lp:1800})); tone(D, mtof(ch[0] - 24), t, 1.1, 'sine', .14, {attack:.02}); }
-    if (st === 8) tone(D, mtof(ch[2] - 24), t, 1, 'sine', .11, {attack:.02});
-    if (s % 2 === 0) tone(D, mtof(ch[(s/2) % 3] + 12), t, .35, 'triangle', .035, {lp:2600});
-    if (st % 4 === 0 && Math.random() < .5){
-      BGM.mel = PENTA[clamp(PENTA.indexOf(BGM.mel) + Math.floor(Math.random()*3) - 1, 0, PENTA.length - 1)] || 76;
-      tone(D, mtof(BGM.mel), t, .9, 'sine', .045, {vib:5}); tone(D, mtof(BGM.mel + 12), t, .4, 'sine', .012);
-    }
-    if (st % 4 === 2) noise(D, t, .05, .012, 8000);
-  }
-  else if (mode === 'tense'){
-    const g = S.game, left = (g.endAt - NOW())/1000, hurry = left < 5;
-    const ch = TENSE[Math.floor(s/16) % 4];
-    tone(D, mtof(ch[0] - (s % 4 === 2 ? 12 : 24)), t, .13, 'sawtooth', .06, {lp:520});
-    if (st % 4 === 0 || st === 10) kick(D, t, .45);
-    if (st % 8 === 4) noise(D, t, .14, .16, 1800, 'bandpass', .7);
-    if (hurry || s % 2 === 0) noise(D, t, .035, hurry ? .05 : .035, 7500);
-    if (st === 0 || st === 6 || st === 12) ch.forEach(m => tone(D, mtof(m + 12), t, .22, 'sawtooth', .022, {lp:2000}));
-    if (hurry && st % 4 === 0) tone(D, mtof(84 + (5 - Math.ceil(left))*2), t, .12, 'square', .03, {lp:4000});
-  }
-  else if (mode === 'suspense'){
-    if (st === 0 || st === 3) kick(D, t, st === 0 ? .5 : .32, 90);      // 심장 박동
-    if (s % 32 === 0){ tone(D, mtof(33), t, 4.4, 'sawtooth', .07, {attack:1, lp:300}); tone(D, mtof(40), t, 4.4, 'sawtooth', .045, {attack:1.2, lp:350}); }
-    noise(D, t, .1, .012 + (s % 32)/32*.07, 260, 'lowpass');           // 점점 커지는 북소리
-    if (st === 8 && Math.random() < .7) tone(D, mtof([81, 84, 88][Math.floor(Math.random()*3)]), t, 1.6, 'sine', .022, {attack:.3, vib:4});
-  }
-}
+$('musicTrack').innerHTML=MUSIC_TRACKS.map((t,i)=>`<option value="${i}">${i+1}. ${esc(t.title)} · ${esc(t.use)}</option>`).join('');
+$('musicTrack').value=String(BGM.index);
+$('musicTrack').onchange=()=>bgmChoose(Number($('musicTrack').value));
+$('musicPrev').onclick=()=>bgmChoose(BGM.index-1);
+$('musicNext').onclick=()=>bgmChoose(BGM.index+1);
+$('musicPlay').onclick=()=>setBgm(!BGM.on);
+$('musicVolume').value=String(Math.round(BGM.volume*100));
+$('musicVolumeValue').textContent=$('musicVolume').value+'%';
+$('musicVolume').oninput=()=>{
+  const value=Number($('musicVolume').value);if(!Number.isFinite(value))return;
+  BGM.volume=Math.max(0,Math.min(100,value))/100;
+  $('musicVolumeValue').textContent=Math.round(BGM.volume*100)+'%';bgmSave();bgmApplyVolume();
+};
+$('musicCredits').innerHTML=MUSIC_TRACKS.map(t=>`<li><a href="${esc(t.source)}" target="_blank" rel="noopener">${esc(t.title)}</a> — Kevin MacLeod (incompetech.com)</li>`).join('');
+bgmStatus();
 
 /* =========================================================
    3D 렌더링 (three.js)
@@ -2281,11 +2341,6 @@ $('camBtn').onclick = () => {
   toast({overview:'🎥 운동장 전체를 보여줘요', follow: S.role === 'teacher' ? '🎥 선생님 캐릭터를 따라가요' : '🎥 내 캐릭터를 따라가요'}[next]);
 };
 $('muteBtn').onclick = () => { S.mute = !S.mute; $('muteBtn').textContent = S.mute ? '🔇' : '🔊'; bgmApplyVolume(); };
-function setBgm(on){
-  BGM.on = on; $('bgmBtn').textContent = on ? '🎵 ON' : '🎵 OFF'; $('bgmBtn').style.opacity = on ? 1 : .6;
-  try { localStorage.setItem('oxplaza_bgm_' + S.role, on ? '1' : '0'); } catch {}
-  bgmApplyVolume();
-}
 $('bgmBtn').onclick = () => setBgm(!BGM.on);
 let confirmArmed = 0;
 function confirmBox(msg){ if (Date.now() - confirmArmed < 3000){ confirmArmed = 0; return true; } confirmArmed = Date.now(); toast(msg + ' (한 번 더 누르면 실행)'); return false; }
