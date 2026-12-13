@@ -19,6 +19,11 @@
 #game #hud>#hudInfo{display:none!important}#game #hud>:not(#menuBtn){display:none}#game #menuBtn{display:block;min-width:44px;min-height:44px;background:var(--arena-bg);color:var(--arena-text);border:1px solid var(--arena-border);border-radius:4px}
 body.menuOpen #game #hud>:not(#hudInfo):not([hidden]){display:block!important}body.menuOpen #game #hud{background:var(--arena-bg);padding:8px;border:1px solid var(--arena-border);max-height:60vh;overflow:auto}#game #hud .chip{min-height:44px;border-radius:4px;background:var(--arena-bg);color:var(--arena-text);backdrop-filter:none;border:1px solid var(--arena-border);font-size:12px}#game #hud #musicMenu>summary{display:flex;align-items:center;min-height:44px;pointer-events:auto}
 #game #roster{top:calc(var(--arena-hud-bottom,220px) + 12px);bottom:90px;max-height:45vh;width:170px}#game #hint{bottom:80px;max-width:calc(100% - 32px);font-size:12px;white-space:normal;pointer-events:none}#game #toast{top:calc(var(--arena-hud-bottom,220px) + 10px);max-width:calc(100% - 24px);font-size:13px;white-space:normal}
+/* Mobile already supplies a top anchor: a bottom anchor stretches the hint over the arena. */
+body.phone #game #hint{top:calc(var(--arena-hud-bottom,220px) + 10px);bottom:auto;width:calc(100% - 32px);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* The teacher already has contextual HUD guidance; hide the old keyboard tip on phones. */
+body.phone #game[data-role=teacher] #hint{display:none}
+body.phone #game:has(#emoteBar.tch) #hint{display:none}
 #game #tbar{max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}#game #revealBox{flex-wrap:wrap;justify-content:center;max-width:100%}#game[data-role=teacher] #hud{bottom:130px}#game :is(button,summary,[tabindex]):focus-visible{outline:3px solid var(--arena-gold);outline-offset:4px}
 #game #emoteBar button{min-width:44px;min-height:44px}
 body.phone #game #joy{width:96px;height:96px;left:max(12px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));border:2px solid var(--arena-muted);background:var(--arena-bg);backdrop-filter:none}

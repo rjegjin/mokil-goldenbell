@@ -1,26 +1,27 @@
-# 골든벨 배경음 출처
+# 골든벨 캐롤 배경음 출처
 
 Music by Kevin MacLeod (incompetech.com).
 Licensed under Creative Commons: By Attribution 4.0.
 https://creativecommons.org/licenses/by/4.0/
 
-원본: https://incompetech.com/music/royalty-free/music.html
 공식 이용 안내: https://incompetech.com/music/royalty-free/faq.html
-2026-12-12 공식 곡 목록·다운로드·CC BY 4.0 안내 확인.
-배포용 파일은 64 kbps MP3로 재인코딩했습니다. 곡을 자르거나 편곡하지 않았습니다.
+공식 곡 목록: https://incompetech.com/music/royalty-free/pieces.json
+2026-12-13 공식 목록·녹음별 ISRC·다운로드·이용 안내 확인.
+모두 연주 음원입니다. 배포용 파일은 64 kbps stereo 44.1 kHz MP3로 재인코딩했고, 곡을 자르거나 편곡하지 않았습니다.
 
-| 곡명 | 추천 상황 | 원본 / ISRC |
+| 곡명 | 추천 상황 | 원본 녹음 / ISRC |
 | --- | --- | --- |
-| Happy Happy Game Show | 입장 · 오프닝 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Happy%20Happy%20Game%20Show.mp3) / USUAN1600006 |
-| Carefree | 편안한 대기 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3) / USUAN1400037 |
-| Life of Riley | 쉬는 시간 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3) / USUAN1400054 |
-| Monkeys Spinning Monkeys | 밝은 진행 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3) / USUAN1400011 |
-| Fluffing a Duck | 유쾌한 전환 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3) / USUAN1100768 |
-| Sneaky Snitch | 문제 풀이 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3) / USUAN1100772 |
-| Thinking Music | 생각하는 시간 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Thinking%20Music.mp3) / USUAN1600060 |
-| Cipher | 도전 · 집중 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cipher2.mp3) / USUAN1100844 |
-| Local Forecast - Elevator | 휴식 · 집계 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast%20-%20Elevator.mp3) / USUAN1300012 |
-| Pixelland | 마무리 · 축하 | [원본 음원](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixelland.mp3) / USUAN1500076 |
+| 즐거운 크리스마스 (We Wish you a Merry Christmas) | 입장 · 오프닝 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100369) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/We%20Wish%20You.mp3) / USUAN1100369 |
+| 징글벨 (Jingle Bells) | 밝은 진행 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100889) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells.mp3) / USUAN1100889 |
+| 아름답게 장식하세 (Deck the Halls B) | 휴식 · 분위기 전환 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100368) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deck%20the%20Halls%20B.mp3) / USUAN1100368 |
+| 오 크리스마스 트리 (Oh, Christmas Tree) | 짧은 전환 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100366) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Oh%20Xmas.mp3) / USUAN1100366 |
+| 천사들의 노래가 (Angels We Have Heard on High) | 새 라운드 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100329) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Angels%20We%20Have%20Heard.mp3) / USUAN1100329 |
+| 오 베들레헴 작은 골 (Oh, Little Town of Bethlehem) | 차분한 대기 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100307) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bethlehem.mp3) / USUAN1100307 |
+| 그 맑고 환한 밤중에 (It Came Upon a Midnight Clear) | 문제 읽기 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100191) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/It%20Came%20Upon%20a%20Midnight%20Clear.mp3) / USUAN1100191 |
+| 이 아기는 누구일까 (What Child is This) | 생각하는 시간 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100012) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/What%20Child%20is%20This.mp3) / USUAN1100012 |
+| 오 거룩한 밤 (Oh Holy Night) | 마무리 · 시상 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100127) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Oh%20Holy%20Night.mp3) / USUAN1100127 |
+| 고요한 밤 (Silent Night) | 종료 · 정리 | [곡 정보](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100075) · [MP3 원본](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silent%20Night.mp3) / USUAN1100075 |
 
-행사 영상·방송에 음악을 사용하면 설명란·프로그램에도 사용한 곡명, Kevin MacLeod (incompetech.com), 라이선스 링크와 변경 사항을 표시하세요.
-이 이용 조건은 추가한 음원에만 적용됩니다. 게임 원작 코드의 배포 조건과 별개입니다.
+행사 영상·방송에 사용하면 사용 곡명, Kevin MacLeod (incompetech.com), 라이선스 링크 및 재인코딩 사실을 설명란·프로그램 등에 표시하세요. 게임 안에서도 음악 메뉴의 출처를 확인할 수 있습니다.
+이 이용 조건은 음원 녹음에 관한 것이며 게임 원작 코드의 배포 조건과 별개입니다.
+이전 목록의 파일은 캐시 호환성을 위해 유지하며 새 목록에서는 재생하지 않습니다. 이전 출처는 [CREDITS-LEGACY.md](CREDITS-LEGACY.md)에 보존했습니다.

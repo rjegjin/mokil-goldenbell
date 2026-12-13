@@ -406,6 +406,11 @@ body.phone #wm{display:none}
 #game #hud>#hudInfo{display:none!important}#game #hud>:not(#menuBtn){display:none}#game #menuBtn{display:block;min-width:44px;min-height:44px;background:var(--arena-bg);color:var(--arena-text);border:1px solid var(--arena-border);border-radius:4px}
 body.menuOpen #game #hud>:not(#hudInfo):not([hidden]){display:block!important}body.menuOpen #game #hud{background:var(--arena-bg);padding:8px;border:1px solid var(--arena-border);max-height:60vh;overflow:auto}#game #hud .chip{min-height:44px;border-radius:4px;background:var(--arena-bg);color:var(--arena-text);backdrop-filter:none;border:1px solid var(--arena-border);font-size:12px}#game #hud #musicMenu>summary{display:flex;align-items:center;min-height:44px;pointer-events:auto}
 #game #roster{top:calc(var(--arena-hud-bottom,220px) + 12px);bottom:90px;max-height:45vh;width:170px}#game #hint{bottom:80px;max-width:calc(100% - 32px);font-size:12px;white-space:normal;pointer-events:none}#game #toast{top:calc(var(--arena-hud-bottom,220px) + 10px);max-width:calc(100% - 24px);font-size:13px;white-space:normal}
+/* Mobile already supplies a top anchor: a bottom anchor stretches the hint over the arena. */
+body.phone #game #hint{top:calc(var(--arena-hud-bottom,220px) + 10px);bottom:auto;width:calc(100% - 32px);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* The teacher already has contextual HUD guidance; hide the old keyboard tip on phones. */
+body.phone #game[data-role=teacher] #hint{display:none}
+body.phone #game:has(#emoteBar.tch) #hint{display:none}
 #game #tbar{max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}#game #revealBox{flex-wrap:wrap;justify-content:center;max-width:100%}#game[data-role=teacher] #hud{bottom:130px}#game :is(button,summary,[tabindex]):focus-visible{outline:3px solid var(--arena-gold);outline-offset:4px}
 #game #emoteBar button{min-width:44px;min-height:44px}
 body.phone #game #joy{width:96px;height:96px;left:max(12px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));border:2px solid var(--arena-muted);background:var(--arena-bg);backdrop-filter:none}
@@ -494,13 +499,13 @@ body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #r
 <!-- PHASE02 HUD MARKUP END -->
   <div id="hud" hidden>
 <!-- PHASE03 SNOW CONTROL START -->
-    <label id="arenaSnowControl" class="chip"><input id="arenaSnowToggle" type="checkbox">눈 입자 · 정적</label>
+    <label id="arenaSnowControl" class="chip"><input id="arenaSnowToggle" type="checkbox">눈 내리기</label>
 <!-- PHASE03 SNOW CONTROL END -->
     <span class="chip" id="hudInfo">-</span>
     <span class="chip" id="modeBadge" hidden>데모 모드</span>
     <button class="chip" id="camBtn" aria-label="카메라 시점 전환" title="시점 초기화">🎥</button>
     <button class="chip" id="bgmBtn" aria-label="배경음 켜기 또는 끄기" title="배경음 켜기/끄기">🎵 ON</button>
-    <details id="musicMenu"><summary class="chip">🎶 음악 목록</summary>
+    <details id="musicMenu"><summary class="chip">🎄 캐롤 목록</summary>
       <div class="musicBox">
         <b>골든벨 배경음 · 10곡 순서대로 반복</b>
         <select id="musicTrack" class="inp" aria-label="배경음 선택"></select>
@@ -1236,64 +1241,64 @@ document.addEventListener('click', e => {
 /* --- 골든벨 배경음 · CC BY 4.0, 출처는 음악 메뉴 참고 --- */
 const MUSIC_TRACKS = [
   {
-    "title": "Happy Happy Game Show",
+    "title": "즐거운 크리스마스 (We Wish you a Merry Christmas)",
     "use": "입장 · 오프닝",
-    "src": "assets/music/01.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Happy%20Happy%20Game%20Show.mp3"
+    "src": "assets/music/carol-01.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/We%20Wish%20You.mp3"
   },
   {
-    "title": "Carefree",
-    "use": "편안한 대기",
-    "src": "assets/music/02.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"
-  },
-  {
-    "title": "Life of Riley",
-    "use": "쉬는 시간",
-    "src": "assets/music/03.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3"
-  },
-  {
-    "title": "Monkeys Spinning Monkeys",
+    "title": "징글벨 (Jingle Bells)",
     "use": "밝은 진행",
-    "src": "assets/music/04.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3"
+    "src": "assets/music/carol-02.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells.mp3"
   },
   {
-    "title": "Fluffing a Duck",
-    "use": "유쾌한 전환",
-    "src": "assets/music/05.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3"
+    "title": "아름답게 장식하세 (Deck the Halls B)",
+    "use": "휴식 · 분위기 전환",
+    "src": "assets/music/carol-03.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deck%20the%20Halls%20B.mp3"
   },
   {
-    "title": "Sneaky Snitch",
-    "use": "문제 풀이",
-    "src": "assets/music/06.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3"
+    "title": "오 크리스마스 트리 (Oh, Christmas Tree)",
+    "use": "짧은 전환",
+    "src": "assets/music/carol-04.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Oh%20Xmas.mp3"
   },
   {
-    "title": "Thinking Music",
+    "title": "천사들의 노래가 (Angels We Have Heard on High)",
+    "use": "새 라운드",
+    "src": "assets/music/carol-05.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Angels%20We%20Have%20Heard.mp3"
+  },
+  {
+    "title": "오 베들레헴 작은 골 (Oh, Little Town of Bethlehem)",
+    "use": "차분한 대기",
+    "src": "assets/music/carol-06.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bethlehem.mp3"
+  },
+  {
+    "title": "그 맑고 환한 밤중에 (It Came Upon a Midnight Clear)",
+    "use": "문제 읽기",
+    "src": "assets/music/carol-07.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/It%20Came%20Upon%20a%20Midnight%20Clear.mp3"
+  },
+  {
+    "title": "이 아기는 누구일까 (What Child is This)",
     "use": "생각하는 시간",
-    "src": "assets/music/07.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Thinking%20Music.mp3"
+    "src": "assets/music/carol-08.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/What%20Child%20is%20This.mp3"
   },
   {
-    "title": "Cipher",
-    "use": "도전 · 집중",
-    "src": "assets/music/08.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cipher2.mp3"
+    "title": "오 거룩한 밤 (Oh Holy Night)",
+    "use": "마무리 · 시상",
+    "src": "assets/music/carol-09.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Oh%20Holy%20Night.mp3"
   },
   {
-    "title": "Local Forecast - Elevator",
-    "use": "휴식 · 집계",
-    "src": "assets/music/09.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast%20-%20Elevator.mp3"
-  },
-  {
-    "title": "Pixelland",
-    "use": "마무리 · 축하",
-    "src": "assets/music/10.mp3",
-    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixelland.mp3"
+    "title": "고요한 밤 (Silent Night)",
+    "use": "종료 · 정리",
+    "src": "assets/music/carol-10.mp3",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Silent%20Night.mp3"
   }
 ];
 const BGM = {on:true, index:0, volume:.2, audio:null, request:0};
@@ -1638,14 +1643,16 @@ renderer.shadowMap.needsUpdate = true;
 
 /* PHASE03 ARENA START */
 function winterTreePositions(){const p=[];for(const x of [-36,36])for(const z of [-8,2,12,22])p.push([x,z]);return p.concat([[-26,24],[26,24]]);}
-function winterSnowPositions(){let seed=2026;const random=()=>((seed=seed*16807%2147483647)/2147483647);return Array.from({length:64},(_,i)=>i%3===0?[(random()-.5)*60,2+random()*12,-30-random()*10]:[(i%2?-1:1)*(34+random()*10),2+random()*12,-10+random()*36]);}
+// Seeds describe a screen-space weather layer, not game/world positions.
+function winterSnowSeeds(){let seed=2026;const random=()=>((seed=seed*16807%2147483647)/2147483647);return Array.from({length:96},()=>[random(),random(),random(),random()]);}
+
 function createWinterArena(THREE,scene,renderer,boardTexture,root){
   const legacy=[...scene.children],original={background:scene.background,fog:scene.fog};
   const lights=legacy.filter(o=>o.isLight).map(o=>({node:o,color:o.color.clone(),ground:o.groundColor?.clone(),intensity:o.intensity}));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),toggle=document.getElementById('arenaSnowToggle');
   if(toggle)toggle.onchange=()=>{root.dataset.arenaSnow=toggle.checked?'on':'off';};
   const materials=new Set(),geometries=new Set(),textures=new Set(),swaps=new Map(),visibility=new Map();
-  let group=null,snow=null,active=false,disposed=false,lastSnow=false,defaultSynced=false;
+  let group=null,snow=null,active=false,disposed=false,lastSnow=false,defaultSynced=false,lastSnowTime=null,snowTime=0;
   const ownGeometry=g=>(geometries.add(g),g),ownMaterial=m=>(materials.add(m),m),ownTexture=t=>(textures.add(t),t);
   function swap(node,material){if(!swaps.has(node))swaps.set(node,node.material);node.material=material;}
   function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=ownTexture(new THREE.CanvasTexture(c));t.colorSpace=THREE.SRGBColorSpace;return t;}
@@ -1683,7 +1690,29 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     batch(box,gold,[[-12,10.75,-13.8,.12,.12,1.4],[-12,10.65,-13.1,.1,.45,.1]],'bell-support');
     const brand=paint(512,128,c=>{c.fillStyle=C.night;c.fillRect(0,0,512,128);c.strokeStyle=C.gold;c.lineWidth=3;c.strokeRect(6,6,500,116);c.textAlign='center';c.fillStyle=C.gold;c.font='700 44px "Barlow Condensed",Arial,sans-serif';c.fillText('MOKIL ARENA',330,61);c.fillStyle=C.snow;c.font='600 18px Arial,sans-serif';c.fillText('CHRISTMAS EDITION 2026',330,102);});
     const boardMaterial=ownMaterial(new THREE.MeshBasicMaterial({map:brand,toneMapped:false}));for(const node of legacy)if(node.isMesh && node.material?.map===boardTexture)swap(node,boardMaterial);
-    const flakes=ownGeometry(new THREE.BufferGeometry());flakes.setAttribute('position',new THREE.Float32BufferAttribute(winterSnowPositions().flat(),3));snow=new THREE.Points(flakes,ownMaterial(new THREE.PointsMaterial({color:C.snow,size:.085,sizeAttenuation:true,depthWrite:false})));snow.name='optional-static-snow-64';snow.visible=false;group.add(snow);
+    const seeds=winterSnowSeeds(),flakes=ownGeometry(new THREE.BufferGeometry());
+    flakes.setAttribute('position',new THREE.Float32BufferAttribute(seeds.flatMap(p=>p.slice(0,3)),3));
+    flakes.setAttribute('aSize',new THREE.Float32BufferAttribute(seeds.map(p=>p[3]),1));
+    const snowMaterial=ownMaterial(new THREE.ShaderMaterial({
+      transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
+      uniforms:{uTime:{value:0},uPixelRatio:{value:renderer.getPixelRatio()},uColor:{value:new THREE.Color(C.snow)}},
+      vertexShader:`attribute float aSize;
+        uniform float uTime; uniform float uPixelRatio; varying float vAlpha;
+        void main(){
+          float y=1.15-mod(position.y*2.30+uTime*(0.08+position.z*0.07),2.30);
+          float x=position.x*2.20-1.10+0.045*sin(uTime*0.8+position.y*6.283185);
+          gl_Position=vec4(x,y,0.0,1.0);
+          gl_PointSize=(2.5+aSize*2.5)*uPixelRatio;
+          vAlpha=0.45+aSize*0.25;
+        }`,
+      fragmentShader:`uniform vec3 uColor; varying float vAlpha;
+        void main(){
+          float alpha=(1.0-smoothstep(0.15,0.5,length(gl_PointCoord-0.5)))*vAlpha;
+          gl_FragColor=vec4(uColor,alpha);
+          #include <colorspace_fragment>
+        }`
+    }));
+    snow=new THREE.Points(flakes,snowMaterial);snow.name='optional-snowfall-96';snow.frustumCulled=false;snow.renderOrder=10;snow.visible=false;group.add(snow);
     group.traverse(o=>{o.userData.winterDecoration=true;o.castShadow=false;o.receiveShadow=false;o.raycast=()=>{};});
     active=true;renderer.shadowMap.needsUpdate=true;
   }
@@ -1691,12 +1720,25 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     for(const [node,material]of swaps)node.material=material;swaps.clear();for(const [node,visible]of visibility)node.visible=visible;visibility.clear();
     scene.background=original.background;scene.fog=original.fog;for(const l of lights){l.node.color.copy(l.color);if(l.ground)l.node.groundColor.copy(l.ground);l.node.intensity=l.intensity;}
     if(group){scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.clear();}
-    for(const t of textures)t.dispose();for(const m of materials)m.dispose();for(const g of geometries)g.dispose();textures.clear();materials.clear();geometries.clear();group=null;snow=null;active=false;lastSnow=false;renderer.shadowMap.needsUpdate=true;
+    for(const t of textures)t.dispose();for(const m of materials)m.dispose();for(const g of geometries)g.dispose();textures.clear();materials.clear();geometries.clear();group=null;snow=null;active=false;lastSnow=false;lastSnowTime=null;snowTime=0;renderer.shadowMap.needsUpdate=true;
   }
-  function sync(){if(disposed)return;const want=root.dataset.theme==='christmas';if(!want&&!active&&defaultSynced)return;if(want&&!active)build();if(!want&&active)restore();const show=active&&root.dataset.arenaSnow==='on'&&!reduced.matches;if(snow&&show!==lastSnow){snow.visible=show;lastSnow=show;}if(toggle){const disabled=!want||reduced.matches;if(toggle.disabled!==disabled)toggle.disabled=disabled;if(toggle.checked!==show)toggle.checked=show;const title=!want?'크리스마스 테마에서 사용':reduced.matches?'동작 감소 설정으로 눈 입자 OFF':'정적 눈 입자 64개 표시';if(toggle.title!==title)toggle.title=title;}defaultSynced=!want;}
+  function sync(t){
+    if(disposed)return;const want=root.dataset.theme==='christmas';if(!want&&!active&&defaultSynced)return;
+    if(want&&!active)build();if(!want&&active)restore();
+    const show=active&&root.dataset.arenaSnow==='on'&&!reduced.matches;
+    if(snow&&show!==lastSnow){snow.visible=show;lastSnow=show;}
+    if(!show)lastSnowTime=null;
+    else if(Number.isFinite(t)){
+      if(lastSnowTime!==null)snowTime+=Math.min(.25,Math.max(0,(t-lastSnowTime)/1000));
+      lastSnowTime=t;snow.material.uniforms.uTime.value=snowTime;
+      snow.material.uniforms.uPixelRatio.value=renderer.getPixelRatio();
+    }
+    if(toggle){const disabled=!want||reduced.matches;if(toggle.disabled!==disabled)toggle.disabled=disabled;if(toggle.checked!==show)toggle.checked=show;const title=!want?'크리스마스 테마에서 사용':reduced.matches?'동작 감소 설정으로 눈 내리기 OFF':'눈이 천천히 흩날리도록 켜기/끄기';if(toggle.title!==title)toggle.title=title;}
+    defaultSynced=!want;
+  }
   function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}window.removeEventListener('pagehide',onPageHide);}
   function onPageHide(e){if(!e.persisted)dispose();}window.addEventListener('pagehide',onPageHide);
-  return {sync,dispose,inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?64:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
+  return {sync,dispose,inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.attributes.position.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
 }
 /* PHASE03 ARENA END */
 /* PHASE03 INIT */ const winterArena=createWinterArena(THREE,scene,renderer,boardTex,$('join')); winterArena.sync(); /* PHASE03 INIT END */
@@ -2025,7 +2067,7 @@ function updateZones(t){
   }
   const az = show ? cur[g.answer] : null;
   starSprite.visible = !!az;
-  zoneGlow.material.opacity = az ? .18 + .14*Math.sin(t/180) : 0;
+  /* STATIC ZONE HIGHLIGHT */ zoneGlow.material.opacity = az ? .18 : 0;
   if (az){
     starSprite.position.set(X3(az.x + az.w/2), 4.8 + Math.sin(t/300)*.3, Z3(az.y + az.h/2));
     zoneGlow.position.set(X3(az.x + az.w/2), .04, Z3(az.y + az.h/2));
@@ -2131,7 +2173,7 @@ for(const id of ['arenaQuestionBody','tbar'])$(id).addEventListener('keydown',e=
 /* ---------- 메인 루프 ---------- */
 let lastT = performance.now();
 function frame(t){
-  /* PHASE03 FRAME */ winterArena.sync(); /* PHASE03 FRAME END */
+  /* PHASE03 FRAME */ winterArena.sync(t); /* PHASE03 FRAME END */
   const dt = Math.min(.05, (t - lastT)/1000); lastT = t;
   update(dt, t);
   flagMeshes.forEach((f, i) => { f.rotation.y = Math.sin(t/500 + i*1.3)*.35 - .2; });
@@ -2195,11 +2237,15 @@ function resize(){
   const panelW = 0;
   const w = innerWidth - panelW, h = innerHeight;
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  renderer.setSize(w, h, false);
+  /* CANVAS RESIZE FIX START */
+  const canvasResized = cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio());
+  if (canvasResized) renderer.setSize(w, h, false);
+  /* CANVAS RESIZE FIX END */
   camera.aspect = w/h; camera.fov = (document.body.classList.contains('phone') && h > w) ? 64 : 50; camera.updateProjectionMatrix();
   if (typeof applyUiMode === 'function') applyUiMode();
   for (const id of ['hint', 'toast', 'qbar']) $(id).style.left = (w/2) + 'px';
   $('emoteBar').style.left = S.role === 'teacher' ? '' : (w/2) + 'px';
+  /* CANVAS RESIZE PAINT */ if (canvasResized) renderer.render(scene, camera);
 }
 addEventListener('resize', resize);
 resize();

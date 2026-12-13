@@ -1,0 +1,99 @@
+{
+  "artist": "Kevin MacLeod",
+  "license": "CC BY 4.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "catalog": "https://incompetech.com/music/royalty-free/pieces.json",
+  "modifications": "Re-encoded to 64 kbps MP3; no cuts or musical edits.",
+  "tracks": [
+    {
+      "title": "Happy Happy Game Show",
+      "use": "입장 · 오프닝",
+      "src": "assets/music/01.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Happy%20Happy%20Game%20Show.mp3",
+      "isrc": "USUAN1600006",
+      "duration": "00:02:39",
+      "sha256": "bb54f52d85413cf69bcb39e9edcf67d9555e1554413d2e387d0e60eb8ee632e3"
+    },
+    {
+      "title": "Carefree",
+      "use": "편안한 대기",
+      "src": "assets/music/02.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3",
+      "isrc": "USUAN1400037",
+      "duration": "00:03:25",
+      "sha256": "626e6fd5e007bb21071d80b46b47733547ff0cee8fddd85212113cfd3afa1519"
+    },
+    {
+      "title": "Life of Riley",
+      "use": "쉬는 시간",
+      "src": "assets/music/03.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Life%20of%20Riley.mp3",
+      "isrc": "USUAN1400054",
+      "duration": "00:03:55",
+      "sha256": "b0d0a929e75fb25c426fbe7cd6df4653c37df5f73ebd09ce9f6de4fba7e97c50"
+    },
+    {
+      "title": "Monkeys Spinning Monkeys",
+      "use": "밝은 진행",
+      "src": "assets/music/04.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3",
+      "isrc": "USUAN1400011",
+      "duration": "00:02:05",
+      "sha256": "6174c32d8b34e12ffc25e6d50b8a33f7aebfadefa81afd8011e77af996e998ee"
+    },
+    {
+      "title": "Fluffing a Duck",
+      "use": "유쾌한 전환",
+      "src": "assets/music/05.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3",
+      "isrc": "USUAN1100768",
+      "duration": "00:01:07",
+      "sha256": "dd2905c2df2d16842b577b9babe2356577fa288379e7a0bdc95eb4485a95d00e"
+    },
+    {
+      "title": "Sneaky Snitch",
+      "use": "문제 풀이",
+      "src": "assets/music/06.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3",
+      "isrc": "USUAN1100772",
+      "duration": "00:02:17",
+      "sha256": "29055d178d839feb0cbacbcda09180c51fcb29c12956a411c77674de4adf8069"
+    },
+    {
+      "title": "Thinking Music",
+      "use": "생각하는 시간",
+      "src": "assets/music/07.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Thinking%20Music.mp3",
+      "isrc": "USUAN1600060",
+      "duration": "00:03:16",
+      "sha256": "34b15eeb9c2ab6a84c325c76363a0d021150359417cba91127cfc5857c1cf22a"
+    },
+    {
+      "title": "Cipher",
+      "use": "도전 · 집중",
+      "src": "assets/music/08.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cipher2.mp3",
+      "isrc": "USUAN1100844",
+      "duration": "00:03:51",
+      "sha256": "9230bab47cbd3385b672a3d0f5b02369c6f7c8979148643f044706bb03870f22"
+    },
+    {
+      "title": "Local Forecast - Elevator",
+      "use": "휴식 · 집계",
+      "src": "assets/music/09.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast%20-%20Elevator.mp3",
+      "isrc": "USUAN1300012",
+      "duration": "00:03:09",
+      "sha256": "1d009456fc564fe087ad21f17bfa6be23b4a192e23df4fd184c2ac570346c6dd"
+    },
+    {
+      "title": "Pixelland",
+      "use": "마무리 · 축하",
+      "src": "assets/music/10.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixelland.mp3",
+      "isrc": "USUAN1500076",
+      "duration": "00:03:54",
+      "sha256": "b90a367b73e3406354baba60f860a3d44fceefc2ee3885ff566cd689ef56aa4c"
+    }
+  ]
+}

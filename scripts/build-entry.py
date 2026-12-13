@@ -28,3 +28,6 @@ if (root/"scripts/build-hud.py").exists(): runpy.run_path(str(root/"scripts/buil
 
 # Phase03 seasonal geometry shares the same deterministic generation entrypoint.
 if (root/"scripts/build-arena.py").exists(): runpy.run_path(str(root/"scripts/build-arena.py"))
+
+# Keep the existing Firebase player data in sync with the credited local recordings.
+if (root/"scripts/build-music.py").exists(): runpy.run_path(str(root/"scripts/build-music.py"))

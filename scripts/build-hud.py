@@ -1,4 +1,4 @@
-"""Generate read-only Phase02 HUD for both transports without editing engine logic."""
+"""Generate common HUD and guarded canvas repainting; preserve gameplay and transport logic."""
 from pathlib import Path
 import re
 root=Path(__file__).resolve().parents[1];a=root/'assets/hud'
@@ -22,4 +22,24 @@ for file,transport in [('index.html','firebase'),('full-sync-70/index.html','web
  # Accessible names for retained controls; original handlers and visible labels stay intact.
  for id,label in [('menuBtn','게임 도구'),('camBtn','카메라 시점 전환'),('bgmBtn','배경음 켜기 또는 끄기'),('muteBtn','전체 소리 켜기 또는 끄기'),('goO','O 구역으로 이동'),('goX','X 구역으로 이동'),*[(f'go{i}',f'{i}번 구역으로 이동') for i in range(1,5)]]:
   s=re.sub(r'(<button[^>]*id="'+id+r'")(?![^>]*aria-label=)',lambda m:m[0]+' aria-label="'+label+'"',s)
+ # Keep correct-answer emphasis but avoid the old1.13s brightness pulse on floor images.
+ old_glow='  zoneGlow.material.opacity = az ? .18 + .14*Math.sin(t/180) : 0;\n'
+ stable_glow='  /* STATIC ZONE HIGHLIGHT */ zoneGlow.material.opacity = az ? .18 : 0;\n'
+ s=s.replace(stable_glow,old_glow)
+ assert s.count(old_glow)==1,file
+ s=s.replace(old_glow,stable_glow,1)
+ # A real viewport change clears WebGL's default buffer; paint before the next game RAF.
+ resize_block="""  /* CANVAS RESIZE FIX START */
+  const canvasResized = cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio());
+  if (canvasResized) renderer.setSize(w, h, false);
+  /* CANVAS RESIZE FIX END */
+"""
+ paint_line='  /* CANVAS RESIZE PAINT */ if (canvasResized) renderer.render(scene, camera);\n'
+ s=re.sub(r'  /\* CANVAS RESIZE FIX START \*/[\s\S]*?  /\* CANVAS RESIZE FIX END \*/\n','  renderer.setSize(w, h, false);\n',s)
+ s=re.sub(r'  /\* CANVAS RESIZE PAINT \*/[^\n]+\n','',s)
+ assert s.count('  renderer.setSize(w, h, false);\n')==1,file
+ s=s.replace('  renderer.setSize(w, h, false);\n',resize_block,1)
+ end="  $('emoteBar').style.left = S.role === 'teacher' ? '' : (w/2) + 'px';\n"
+ assert s.count(end)==1,file
+ s=s.replace(end,end+paint_line,1)
  p.write_text(s)
