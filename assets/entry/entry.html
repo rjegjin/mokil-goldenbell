@@ -1,0 +1,31 @@
+<div id="join" data-theme="christmas">
+  <main class="entry-shell" aria-labelledby="entryTitle">
+    <section class="entry-brand">
+      <div class="entry-lockup"><span class="entry-mark" aria-hidden="true">__LOGOS__</span><div><p class="entry-kicker">MOKIL ARENA</p><h1 id="entryTitle">목일중 골든벨</h1><p class="entry-english" lang="en">MOKIL GOLDEN BELL</p></div></div>
+      <p class="entry-season">CHRISTMAS EDITION 2026</p>
+      <div class="entry-story"><span class="entry-eyebrow">THE CHALLENGE IS YOURS</span><h2>마지막 한 명까지,<br>도전은 계속된다.</h2><p>생각하고, 선택하고, 함께 도전하세요.<br>오늘의 골든벨은 누구의 손에서 울릴까요?</p></div>
+      <div class="entry-visual" aria-hidden="true"></div>
+      <div class="entry-field-note" aria-hidden="true"><span>O <i>/</i> X</span><span>ONE ARENA. EVERY CHALLENGER.</span></div>
+    </section>
+    <section class="card entry-form" aria-label="골든벨 입장">
+      <div class="entry-form-head"><span class="entry-eyebrow">01 / ENTRY</span><h2>입장 준비</h2><p>내 역할을 선택하고 운동장에 입장하세요.</p></div>
+      <div class="tabs" role="group" aria-label="입장 역할"><button id="tabS" class="on" aria-pressed="true">__STUDENT__ 학생</button><button id="tabT" aria-pressed="false">__TEACHER__ 교사</button></div>
+      <div id="formS" role="group" aria-labelledby="tabS">
+        <label class="f" for="inRoomS">방 코드</label><input id="inRoomS" class="inp" inputmode="numeric" maxlength="6" placeholder="선생님이 알려준 숫자" aria-describedby="roomHelp err" autocomplete="off"><p id="roomHelp" class="entry-help">선생님이 안내한 숫자 3~6자리를 입력하세요.</p>
+        <label class="f" for="inName">이름</label><input id="inName" class="inp" maxlength="8" placeholder="이름 (8자 이내)" autocomplete="nickname" aria-describedby="err">
+        <label class="f" id="colorLabel">캐릭터 색</label><div class="colors" id="colors" role="group" aria-labelledby="colorLabel"></div>
+        <button class="big" id="goS">운동장으로 입장! __ARROW__</button>
+      </div>
+      <div id="formT" role="group" aria-labelledby="tabT" hidden>
+        <label class="f" for="inRoomT">방 코드 <span>(학생들에게 알려주세요)</span></label><input id="inRoomT" class="inp" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="err">
+        <label class="f" for="inPw">교사 비밀번호</label><input id="inPw" class="inp" type="password" placeholder="비밀번호" autocomplete="current-password" aria-describedby="err">
+        <button class="big" id="goT">교사로 입장 __ARROW__</button>
+      </div>
+      <p id="entryStatus" class="entry-status" role="status" aria-live="polite"></p>
+      <div class="err" id="err" role="alert" aria-live="assertive"></div>
+      <div class="mode" id="modeInfo"></div>
+      <details class="entry-guide"><summary>조작 안내</summary><p>문제가 나오면 O·X 또는 ①②③④ 중 정답이라고 생각하는 곳으로 이동하세요. 휴대폰에서는 바닥 터치·조이스틱, PC에서는 방향키를 사용할 수 있어요.</p></details>
+      <div class="credit">원작: <a href="https://github.com/kotaeyeol/OXplayground" target="_blank" rel="noopener noreferrer"><b>공학하는 기술쌤 · OXplayground</b></a><br>원본 코드와 화면 구성을 많이 참고해 목일중학교 수업용으로 수정했습니다.</div>
+    </section>
+  </main>
+</div>
