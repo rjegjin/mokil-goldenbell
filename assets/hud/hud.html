@@ -2,7 +2,7 @@
 <section id="arenaHud" aria-label="골든벨 경기 정보" hidden>
   <header class="arena-heading"><div class="arena-brand"><span class="arena-logo" aria-hidden="true">__LOGOS__</span><div><b>MOKIL GOLDEN BELL</b><small class="arena-season">CHRISTMAS EDITION 2026</small></div></div><div class="arena-meta"><span id="arenaRound">ROUND —</span><span id="arenaAlive" title="현재 클라이언트가 받은 학생 수. 교사 제외">생존 — / —</span></div></header>
   <section id="qbar" aria-labelledby="qbText" hidden>
-    <div class="arena-question-head"><span id="qbNum">대기</span><span id="arenaConnection">연결 상태 미확인</span></div>
+    <div class="arena-question-head"><span id="qbNum">대기</span><button hidden id="queueQuick"></button><button id="foldQuestion" aria-controls="arenaQuestionBody" aria-expanded="true">문제 접기</button><span id="arenaConnection">연결 상태 미확인</span></div>
     <div id="arenaQuestionBody" tabindex="0" role="region" aria-label="문제·보기·공개된 정답"><h2 id="qbText"></h2><ol id="arenaOptions" aria-label="문제 보기" hidden></ol><p id="arenaAnswer" hidden></p></div>
     <div id="arenaTimer"><span id="qbTime" role="timer" aria-live="off"></span><div id="arenaTrack" role="progressbar" aria-label="남은 제한시간" aria-live="off"><div id="arenaFill"></div></div></div>
     <p id="arenaState" role="status" aria-live="polite" aria-atomic="true"></p>

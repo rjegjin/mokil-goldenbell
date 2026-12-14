@@ -7,7 +7,7 @@ https://creativecommons.org/licenses/by/4.0/
 공식 이용 안내: https://incompetech.com/music/royalty-free/faq.html
 공식 곡 목록: https://incompetech.com/music/royalty-free/pieces.json
 2026-12-13 공식 목록·녹음별 ISRC·다운로드·이용 안내 확인.
-모두 연주 음원입니다. 배포용 파일은 64 kbps stereo 44.1 kHz MP3로 재인코딩했고, 곡을 자르거나 편곡하지 않았습니다.
+모두 연주 음원입니다. 행사용 믹스는 기존 음원의 음높이를 유지하면서 템포를 6~16% 높이고 음량을 조정한 96 kbps MP3입니다. 곡별 배율과 원본 파일은 manifest.json에 기록했습니다.
 
 | 곡명 | 추천 상황 | 원본 녹음 / ISRC |
 | --- | --- | --- |

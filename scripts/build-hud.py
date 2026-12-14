@@ -7,6 +7,7 @@ logos=''.join((root/'assets/entry'/f).read_text().replace('<svg ',f'<svg class="
 markup=markup.replace('__LOGOS__',logos)
 for file,transport in [('index.html','firebase'),('full-sync-70/index.html','websocket')]:
  p=root/file;s=p.read_text()
+ s=re.sub(r'// Teacher-local playlist\.[\s\S]*?(?=/\* ---------- 메인 루프 ---------- \*/)','',s)
  s=re.sub(r'<style id="phase02-hud">[\s\S]*?</style>\n?', '',s)
  s=s.replace('</head>','<style id="phase02-hud">\n'+css+'</style>\n</head>',1)
  s=re.sub(r'<!-- PHASE02 HUD MARKUP START -->[\s\S]*?<!-- PHASE02 HUD MARKUP END -->\n?', '',s)
@@ -42,4 +43,8 @@ for file,transport in [('index.html','firebase'),('full-sync-70/index.html','web
  end="  $('emoteBar').style.left = S.role === 'teacher' ? '' : (w/2) + 'px';\n"
  assert s.count(end)==1,file
  s=s.replace(end,end+paint_line,1)
+ flow=(a/'teacher-flow.js').read_text()
+ s=s.replace('/* ---------- 메인 루프 ---------- */',flow+'/* ---------- 메인 루프 ---------- */',1)
+ s=s.replace('teacherTick(); updatePanel();','teacherTick(); flowTick(); updatePanel();')
+ s=s.replace('function sfx(k){\n  if (!AC || S.mute) return;\n  const','function sfx(k){\n  if (!AC || S.mute) return;\n  duckCue(k);\n  const')
  p.write_text(s)

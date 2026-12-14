@@ -56,11 +56,13 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
       vertexShader:`attribute float aSize;
         uniform float uTime; uniform float uPixelRatio; varying float vAlpha;
         void main(){
-          float y=1.15-mod(position.y*2.30+uTime*(0.08+position.z*0.07),2.30);
-          float x=position.x*2.20-1.10+0.045*sin(uTime*0.8+position.y*6.283185);
+          float y=1.15-mod(position.y*2.30+uTime*(0.22+position.z*0.16),2.30);
+          // Wrap outside the viewport so gusts never teleport across visible play.
+          float wind=uTime*(0.025+position.z*0.025)+(0.12+aSize*0.10)*sin(uTime*(0.7+position.z*0.3)+position.y*6.283185);
+          float x=1.20-mod(1.20-(position.x*2.20-1.10+wind),2.40);
           gl_Position=vec4(x,y,0.0,1.0);
-          gl_PointSize=(2.5+aSize*2.5)*uPixelRatio;
-          vAlpha=0.45+aSize*0.25;
+          gl_PointSize=(3.0+aSize*4.0)*uPixelRatio;
+          vAlpha=0.60+aSize*0.25;
         }`,
       fragmentShader:`uniform vec3 uColor; varying float vAlpha;
         void main(){
@@ -82,7 +84,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
   function sync(t){
     if(disposed)return;const want=root.dataset.theme==='christmas';if(!want&&!active&&defaultSynced)return;
     if(want&&!active)build();if(!want&&active)restore();
-    const show=active&&root.dataset.arenaSnow==='on'&&!reduced.matches;
+    const show=active&&root.dataset.arenaSnow!=='off'&&!reduced.matches;
     if(snow&&show!==lastSnow){snow.visible=show;lastSnow=show;}
     if(!show)lastSnowTime=null;
     else if(Number.isFinite(t)){

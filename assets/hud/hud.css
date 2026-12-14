@@ -54,3 +54,27 @@ body.phone #game #revealBox #rX,body.phone #game #revealBox #r4{background:#B91C
 body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #revealBox #r3{background:#854D0E!important}
 @media(orientation:portrait){body.phone #game[data-role=teacher] #tbar{max-height:220px}}
 @media(orientation:landscape) and (max-height:540px){body.phone #game[data-role=teacher] #tbar::before{content:'↕ 스크롤하여 진행 제어';display:block;flex-basis:100%;font:600 10px/1.4 var(--arena-font-body);color:#334155;text-align:center}}
+
+#foldQuestion,#queueQuick{display:none}
+#game[data-role=teacher] :is(#foldQuestion,#queueQuick):not([hidden]){display:block;pointer-events:auto;touch-action:manipulation;min-height:38px;background:var(--arena-bg);color:var(--arena-gold);border:1px solid var(--arena-border);border-radius:8px;padding:4px 9px;font-weight:800;white-space:nowrap}
+#game[data-role=teacher] .arena-question-head{flex-wrap:wrap;gap:5px}
+#game[data-role=teacher] #qbNum{margin-right:auto}
+#game #arenaQuestionBody[hidden]{display:none}
+.queueBox{background:#e9f4ee;color:#15392f;border-radius:12px;padding:10px;margin:8px 0;line-height:1.55}
+.queueBox button{margin:2px;padding:8px;font-size:14px}
+#queueOrder{max-height:4em;overflow:auto;font-size:13px}
+#qlist .num label{display:grid;justify-items:center;color:#184434;cursor:pointer}
+#qlist input[data-queue]{width:22px;height:22px;accent-color:#175741}
+#qlist .qi:has(input:checked){background:#effaf3}
+@media(max-width:600px){#game[data-role=teacher] #arenaConnection{display:none}#qlist .qi{flex-wrap:wrap}#qlist .qt{min-width:42%}#qlist .qa{margin-left:auto}}
+
+#queueOrder{max-height:144px}
+#queueOrder>div{display:flex;align-items:center;gap:4px;border-bottom:1px solid #c6d8d0}
+#queueOrder span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#queueOrder button{min-width:40px;min-height:40px;background:white;border:1px solid #b4cbbf;border-radius:8px}
+#nextPreview{white-space:pre-line;overflow-wrap:anywhere;max-height:140px;overflow:auto}
+.queueBox summary{cursor:pointer;font-weight:bold;padding:8px}
+#contestEvent:not([hidden]){display:block;background:linear-gradient(110deg,#102a25,#234f41);color:#ffe395;text-align:center;font-weight:900;padding:10px;border:1px solid #e7c77b;border-radius:10px;max-height:16vh;overflow:auto;pointer-events:auto;animation:podiumIn .55s ease-out}
+#game[data-phase=end] #contestEvent{font-size:clamp(18px,3vw,34px)}
+@keyframes podiumIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#contestEvent:not([hidden]){animation:none}}
