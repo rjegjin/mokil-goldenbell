@@ -5,7 +5,7 @@
   "catalog": "https://incompetech.com/music/royalty-free/pieces.json",
   "verifiedDate": "2026-12-13",
   "collection": "christmas-carols",
-  "modifications": "Pitch-preserving tempo increase per track and loudness normalization. 96 kbps MP3 at 44.1 kHz.",
+  "modifications": "Christmas Rap is unmodified. Other tracks use pitch-preserving tempo adjustment and loudness normalization.",
   "tracks": [
     {
       "title": "징글벨 (Jingle Bells)",
@@ -78,18 +78,17 @@
       "originalFile": "assets/music/carol-04.mp3"
     },
     {
-      "title": "오 베들레헴 작은 골 (Oh, Little Town of Bethlehem)",
-      "originalTitle": "Oh, Little Town of Bethlehem",
-      "use": "차분한 대기",
-      "src": "assets/music/carol-16.mp3",
-      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bethlehem.mp3",
-      "trackPage": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100307",
-      "isrc": "USUAN1100307",
-      "duration": "00:01:33",
-      "sha256": "6cd41fc13bb2ba193eae6ccde44b256a6a1b7547ba21d8840d83cf83f40a2cbb",
-      "sourceSha256": "ce0fb901149593a17cf69cb22d8851b3e8b02f8f7c43dea4df86c708b684b647",
-      "tempo": 1.15,
-      "originalFile": "assets/music/carol-06.mp3"
+      "title": "크리스마스 랩 (Christmas Rap)",
+      "originalTitle": "Christmas Rap",
+      "use": "리듬 전환 · 응원",
+      "src": "assets/music/carol-21.mp3",
+      "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Christmas%20Rap.mp3",
+      "trackPage": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500080",
+      "isrc": "USUAN1500080",
+      "duration": "00:03:07",
+      "sha256": "9bc1978f489cdeec800f29b8407da56550d30cc62193a9c9d8b59bdcd7f361c2",
+      "sourceSha256": "9bc1978f489cdeec800f29b8407da56550d30cc62193a9c9d8b59bdcd7f361c2",
+      "tempo": 1
     },
     {
       "title": "그 맑고 환한 밤중에 (It Came Upon a Midnight Clear)",

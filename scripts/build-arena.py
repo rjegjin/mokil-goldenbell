@@ -17,4 +17,11 @@ for file in ['index.html','full-sync-70/index.html']:
  s=re.sub(r'<style id="phase03-arena-ui">[\s\S]*?</style>\n?', '',s)
  css='#game #arenaSnowControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaSnowToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowToggle:focus-visible{outline:3px solid var(--arena-gold);outline-offset:3px}'
  s=s.replace('</head>','<style id="phase03-arena-ui">'+css+'</style>\n</head>',1)
+
+ # Keep the spectator controls in the standalone HTML outputs.
+ drone=(root/'assets/arena/drone.js').read_text()
+ s=re.sub(r'/\* DRONE START \*/[\s\S]*?/\* DRONE END \*/\n','',s)
+ s=s.replace('function camFollows(){','/* DRONE START */\n'+drone+'/* DRONE END */\nfunction camFollows(){',1)
+ s=s.replace('  S.camMode = m;\n', '  S.camMode = m;\n  droneLabel(m==="drone");\n') if "droneLabel(m===" not in s else s
+ s=s.replace('  if (camFollows()){','  if(S.camMode==="drone" && S.role==="teacher")droneStep(dt);\n  else if (camFollows()){',1)
  p.write_text(s)

@@ -78,3 +78,6 @@ body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #r
 #game[data-phase=end] #contestEvent{font-size:clamp(18px,3vw,34px)}
 @keyframes podiumIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#contestEvent:not([hidden]){animation:none}}
+
+body #game:not([data-role=teacher]) #hud #droneBtn{display:none!important}
+#game #hud #droneBtn[aria-pressed=true]{background:#f3cf76;color:#102a25}

@@ -1,13 +1,17 @@
 /* PHASE03 ARENA START */
 function winterTreePositions(){const p=[];for(const x of [-36,36])for(const z of [-8,2,12,22])p.push([x,z]);return p.concat([[-26,24],[26,24]]);}
 // Seeds describe a screen-space weather layer, not game/world positions.
-function winterSnowSeeds(){let seed=2026;const random=()=>((seed=seed*16807%2147483647)/2147483647);return Array.from({length:96},()=>[random(),random(),random(),random()]);}
+function winterSnowSeeds(count=96){let seed=2026;const random=()=>((seed=seed*16807%2147483647)/2147483647);return Array.from({length:count},()=>[random(),random(),random(),random()]);}
 
 function createWinterArena(THREE,scene,renderer,boardTexture,root){
   const legacy=[...scene.children],original={background:scene.background,fog:scene.fog};
   const lights=legacy.filter(o=>o.isLight).map(o=>({node:o,color:o.color.clone(),ground:o.groundColor?.clone(),intensity:o.intensity}));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),toggle=document.getElementById('arenaSnowToggle');
-  if(toggle)toggle.onchange=()=>{root.dataset.arenaSnow=toggle.checked?'on':'off';};
+  let manualMotion=false,wasReduced=reduced.matches;
+  if(toggle)toggle.onchange=()=>{
+    manualMotion=reduced.matches&&toggle.checked;
+    root.dataset.arenaSnow=toggle.checked?'on':'off';
+  };
   const materials=new Set(),geometries=new Set(),textures=new Set(),swaps=new Map(),visibility=new Map();
   let group=null,snow=null,active=false,disposed=false,lastSnow=false,defaultSynced=false,lastSnowTime=null,snowTime=0;
   const ownGeometry=g=>(geometries.add(g),g),ownMaterial=m=>(materials.add(m),m),ownTexture=t=>(textures.add(t),t);
@@ -47,21 +51,21 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     batch(box,gold,[[-12,10.75,-13.8,.12,.12,1.4],[-12,10.65,-13.1,.1,.45,.1]],'bell-support');
     const brand=paint(512,128,c=>{c.fillStyle=C.night;c.fillRect(0,0,512,128);c.strokeStyle=C.gold;c.lineWidth=3;c.strokeRect(6,6,500,116);c.textAlign='center';c.fillStyle=C.gold;c.font='700 44px "Barlow Condensed",Arial,sans-serif';c.fillText('MOKIL ARENA',330,61);c.fillStyle=C.snow;c.font='600 18px Arial,sans-serif';c.fillText('CHRISTMAS EDITION 2026',330,102);});
     const boardMaterial=ownMaterial(new THREE.MeshBasicMaterial({map:brand,toneMapped:false}));for(const node of legacy)if(node.isMesh && node.material?.map===boardTexture)swap(node,boardMaterial);
-    const seeds=winterSnowSeeds(),flakes=ownGeometry(new THREE.BufferGeometry());
+    const seeds=winterSnowSeeds(128),flakes=ownGeometry(new THREE.BufferGeometry());
     flakes.setAttribute('position',new THREE.Float32BufferAttribute(seeds.flatMap(p=>p.slice(0,3)),3));
     flakes.setAttribute('aSize',new THREE.Float32BufferAttribute(seeds.map(p=>p[3]),1));
     const snowMaterial=ownMaterial(new THREE.ShaderMaterial({
       transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
-      uniforms:{uTime:{value:0},uPixelRatio:{value:renderer.getPixelRatio()},uColor:{value:new THREE.Color(C.snow)}},
+      uniforms:{uTime:{value:0},uScale:{value:1},uPixelRatio:{value:renderer.getPixelRatio()},uColor:{value:new THREE.Color(C.snow)}},
       vertexShader:`attribute float aSize;
-        uniform float uTime; uniform float uPixelRatio; varying float vAlpha;
+        uniform float uScale; uniform float uTime; uniform float uPixelRatio; varying float vAlpha;
         void main(){
           float y=1.15-mod(position.y*2.30+uTime*(0.22+position.z*0.16),2.30);
           // Wrap outside the viewport so gusts never teleport across visible play.
           float wind=uTime*(0.025+position.z*0.025)+(0.12+aSize*0.10)*sin(uTime*(0.7+position.z*0.3)+position.y*6.283185);
           float x=1.20-mod(1.20-(position.x*2.20-1.10+wind),2.40);
           gl_Position=vec4(x,y,0.0,1.0);
-          gl_PointSize=(3.0+aSize*4.0)*uPixelRatio;
+          gl_PointSize=(3.0+aSize*4.0)*uPixelRatio*uScale;
           vAlpha=0.60+aSize*0.25;
         }`,
       fragmentShader:`uniform vec3 uColor; varying float vAlpha;
@@ -71,7 +75,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
           #include <colorspace_fragment>
         }`
     }));
-    snow=new THREE.Points(flakes,snowMaterial);snow.name='optional-snowfall-96';snow.frustumCulled=false;snow.renderOrder=10;snow.visible=false;group.add(snow);
+    snow=new THREE.Points(flakes,snowMaterial);snow.name='optional-snowfall';snow.frustumCulled=false;snow.renderOrder=10;snow.visible=false;group.add(snow);
     group.traverse(o=>{o.userData.winterDecoration=true;o.castShadow=false;o.receiveShadow=false;o.raycast=()=>{};});
     active=true;renderer.shadowMap.needsUpdate=true;
   }
@@ -84,19 +88,26 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
   function sync(t){
     if(disposed)return;const want=root.dataset.theme==='christmas';if(!want&&!active&&defaultSynced)return;
     if(want&&!active)build();if(!want&&active)restore();
-    const show=active&&root.dataset.arenaSnow!=='off'&&!reduced.matches;
+    if(wasReduced!==reduced.matches||!active)manualMotion=false;
+    wasReduced=reduced.matches;
+    const show=active&&root.dataset.arenaSnow!=='off'&&(!wasReduced||manualMotion);
     if(snow&&show!==lastSnow){snow.visible=show;lastSnow=show;}
     if(!show)lastSnowTime=null;
-    else if(Number.isFinite(t)){
-      if(lastSnowTime!==null)snowTime+=Math.min(.25,Math.max(0,(t-lastSnowTime)/1000));
-      lastSnowTime=t;snow.material.uniforms.uTime.value=snowTime;
+    else {
+      const width=renderer.domElement.clientWidth||innerWidth;
+      const scale=Math.min(2.15,Math.max(1,width/800));
+      snow.geometry.setDrawRange(0,width>=1024?128:96);
+      snow.material.uniforms.uScale.value=scale;
+      if(Number.isFinite(t)&&lastSnowTime!==null)snowTime+=Math.min(.6,Math.max(0,(t-lastSnowTime)/1000));
+      if(Number.isFinite(t))lastSnowTime=t;
+      snow.material.uniforms.uTime.value=snowTime;
       snow.material.uniforms.uPixelRatio.value=renderer.getPixelRatio();
     }
-    if(toggle){const disabled=!want||reduced.matches;if(toggle.disabled!==disabled)toggle.disabled=disabled;if(toggle.checked!==show)toggle.checked=show;const title=!want?'크리스마스 테마에서 사용':reduced.matches?'동작 감소 설정으로 눈 내리기 OFF':'눈이 천천히 흩날리도록 켜기/끄기';if(toggle.title!==title)toggle.title=title;}
+    if(toggle){const disabled=!want;if(toggle.disabled!==disabled)toggle.disabled=disabled;if(toggle.checked!==show)toggle.checked=show;const title=!want?'크리스마스 테마에서 사용':reduced.matches&&!show?'동작 감소로 기본 꺼짐 · 직접 켤 수 있습니다':'눈이 천천히 흩날리도록 켜기/끄기';if(toggle.title!==title)toggle.title=title;}
     defaultSynced=!want;
   }
   function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}window.removeEventListener('pagehide',onPageHide);}
   function onPageHide(e){if(!e.persisted)dispose();}window.addEventListener('pagehide',onPageHide);
-  return {sync,dispose,inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.attributes.position.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
+  return {sync,dispose,inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
 }
 /* PHASE03 ARENA END */
