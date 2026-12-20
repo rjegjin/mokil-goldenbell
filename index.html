@@ -1056,7 +1056,7 @@ function endGame(){
 }
 
 function newGame(){
-  $('recoveryNext').checked=false;waiting.length=0;stopFlow();
+  $('recoveryNext').checked=false;stopFlow();                  // keep the teacher's queued questions across games
   setGame({...S.game, phase:'lobby', recovery:null, round:0, q:'', out:{}, lastOut:{}, late:{}, answer:null, exp:'',
     winners:null, winnerIds:{}, autoEndAt:0, survivors:null, allRevive:false, picks:{}, pickN:{}, lockOut:0});
   S.usedQ.clear(); renderBank();
@@ -2432,6 +2432,7 @@ function foldTick(){if(foldRound!==S.game.round)foldBody(false)}
 $('qlist').insertAdjacentHTML('beforebegin',`
   <div class="queueBox">
     <div><button id="queueRun" class="btn g">자동 시작</button>
+    <button id="queueAll" class="btn">전체 선택</button>
     <button id="queueClear" class="btn">대기 비우기</button>
     <strong id="queueStatus" role="status"></strong></div>
     <small>체크한 순서로 자동 판정 · 공개 5초 후 다음 문제<br>일시정지해도 현재 문제는 마감·판정됩니다.</small>
@@ -2499,6 +2500,13 @@ $('qlist').addEventListener('change',e=>{
   paintQueue();
 });
 $('queueClear').onclick=()=>{waiting.length=0;paintQueue()};
+// Queue every question not yet queued, in bank order; questions already asked this game go last.
+$('queueAll').onclick=()=>{
+  const free=S.myBank.map((_,i)=>i).filter(i=>!waiting.includes(i)&&S.myBank[i]!==current?.item);
+  const fresh=free.filter(i=>!S.usedQ.has(S.myBank[i].q));
+  waiting.push(...fresh,...free.filter(i=>!fresh.includes(i)));
+  paintQueue();toast(free.length?free.length+'문제를 대기열에 추가했습니다.':'추가할 문제가 없습니다.');
+};
 quick.onclick=$('queueRun').onclick=()=>{
   if(S.role!=='teacher')return;
   running=!running;paintQueue();flowTick();
