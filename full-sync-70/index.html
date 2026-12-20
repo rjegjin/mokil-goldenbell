@@ -431,7 +431,7 @@ body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #r
 @media(orientation:landscape) and (max-height:540px){body.phone #game[data-role=teacher] #tbar::before{content:'↕ 스크롤하여 진행 제어';display:block;flex-basis:100%;font:600 10px/1.4 var(--arena-font-body);color:#334155;text-align:center}}
 
 #foldQuestion,#queueQuick{display:none}
-#game[data-role=teacher] :is(#foldQuestion,#queueQuick):not([hidden]){display:block;pointer-events:auto;touch-action:manipulation;min-height:38px;background:var(--arena-bg);color:var(--arena-gold);border:1px solid var(--arena-border);border-radius:8px;padding:4px 9px;font-weight:800;white-space:nowrap}
+#game #foldQuestion:not([hidden]),#game[data-role=teacher] #queueQuick:not([hidden]){display:block;pointer-events:auto;touch-action:manipulation;min-height:38px;background:var(--arena-bg);color:var(--arena-gold);border:1px solid var(--arena-border);border-radius:8px;padding:4px 9px;font-weight:800;white-space:nowrap}
 #game[data-role=teacher] .arena-question-head{flex-wrap:wrap;gap:5px}
 #game[data-role=teacher] #qbNum{margin-right:auto}
 #game #arenaQuestionBody[hidden]{display:none}
@@ -456,6 +456,14 @@ body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #r
 
 body #game:not([data-role=teacher]) #hud #droneBtn{display:none!important}
 #game #hud #droneBtn[aria-pressed=true]{background:#f3cf76;color:#102a25}
+
+#game[data-role=teacher][data-victory=on] #qbar,
+#game[data-role=teacher][data-victory=on] #contestEvent:not([hidden]){display:none!important}
+/* Phone portrait: compact question card (user request 2026-12-20); fold hides the body. */
+@media(max-width:767px) and (orientation:portrait){#game #qbar{padding:7px 10px}#game .arena-question-head{margin-bottom:4px}#game #qbText{font-size:15px;line-height:1.35}#game #arenaQuestionBody{max-height:17vh;max-height:17dvh}#game #arenaOptions{grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}#game #arenaOptions li{font-size:12px;padding:4px 7px}#game #qbTime{font-size:17px}#game #arenaState{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#game #foldQuestion:not([hidden]){min-height:32px;padding:2px 8px;font-size:12px}#game .arena-heading{min-height:38px;padding:5px 12px}}
+@media(orientation:landscape) and (max-height:540px){#game #foldQuestion:not([hidden]){min-height:28px;padding:1px 8px;font-size:12px}}
+/* Shove sits above the phone quick-action row so the row keeps clear of the menu button. */
+body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc(100% + 8px)}
 </style>
 <style id="phase03-arena-ui">#game #arenaSnowControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaSnowToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowToggle:focus-visible{outline:3px solid var(--arena-gold);outline-offset:3px}</style>
 </head>
@@ -713,7 +721,7 @@ const COLORS = ['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#3b82f6','#8b
 const HAIR = ['#1f2937','#3f2a1d','#111827','#5b3a29','#2b2118'];
 const EMOTES = [
   {k:'wave', i:'👋', l:'손인사'}, {k:'bow', i:'🙇', l:'꾸벅'}, {k:'clap', i:'👏', l:'박수'}, {k:'cheer', i:'📣', l:'응원'},
-  {k:'dance', i:'💃', l:'춤'}, {k:'jump', i:'🦘', l:'점프'}, {k:'heart', i:'❤️', l:'하트'}, {k:'laugh', i:'😂', l:'웃음'}
+  {k:'dance', i:'💃', l:'춤'}, {k:'jump', i:'🦘', l:'점프'}, {k:'heart', i:'❤️', l:'하트'}, {k:'laugh', i:'😂', l:'웃음'}, {k:'shove', i:'💥', l:'밀기'}
 ];
 const EMO_ICON = Object.fromEntries(EMOTES.map(e=>[e.k,e.i]));
 const FONT = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
@@ -1057,6 +1065,24 @@ function doEmote(k){
   setTimeout(() => document.querySelectorAll('#emoteBar button').forEach(b => b.classList.remove('cool')), 700);
 }
 
+/* SHOVE: each client owns its position, so the pushed student's own client applies the knockback. */
+const SHOVE = {r:70, dist:110, dur:.25, cool:1500};
+function shoveStep(me, dt, frozen){
+  const g = S.game, now = S.net.now(), seen = S.shoveSeen || (S.shoveSeen = {});
+  for (const p of S.players.values()){
+    if (p.id === S.id || p.e !== 'shove' || !p.et || p.et <= (seen[p.id] || 0)) continue;
+    seen[p.id] = p.et + SHOVE.cool;                       // also ignores repeats within the cooldown
+    if (frozen || g.out[p.id] || now - p.et > 1000) continue;
+    const sx = p.rx ?? p.x, sy = p.ry ?? p.y, dx = me.x - sx, dy = me.y - sy, d = Math.hypot(dx, dy);
+    if (d > SHOVE.r) continue;
+    const ux = d > 1 ? dx/d : Math.sin(p.ang || 0), uy = d > 1 ? dy/d : Math.cos(p.ang || 0), v = SHOVE.dist/SHOVE.dur;
+    S.kb = {x:ux*v, y:uy*v, left:SHOVE.dur};
+  }
+  if (frozen){ S.kb = null; return; }
+  if (S.kb && S.kb.left > 0){ const k = Math.min(dt, S.kb.left); S.kb.left -= k; me.x += S.kb.x*k; me.y += S.kb.y*k; S.moveTarget = null; }
+}
+if ($('quickShove')) $('quickShove').onclick = () => doEmote('shove');
+
 /* =========================================================
    입력 (키보드)
    ========================================================= */
@@ -1067,6 +1093,7 @@ addEventListener('keydown', e => {
   S.keys[k] = true;
   if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
   if (MOVE_KEYS.includes(k)) S.moveTarget = null;
+  if (e.code === 'KeyF' && !e.repeat && S.role === 'student') doEmote('shove');
   const n = parseInt(e.key); if (S.me && n >= 1 && n <= 8) doEmote(EMOTES[n-1].k);
 });
 addEventListener('keyup', e => { S.keys[e.key.toLowerCase()] = false; });
@@ -1567,6 +1594,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
   const ownGeometry=g=>(geometries.add(g),g),ownMaterial=m=>(materials.add(m),m),ownTexture=t=>(textures.add(t),t);
   function swap(node,material){if(!swaps.has(node))swaps.set(node,node.material);node.material=material;}
   function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=ownTexture(new THREE.CanvasTexture(c));t.colorSpace=THREE.SRGBColorSpace;return t;}
+  let celebrate=null;
   function build(){
     const style=getComputedStyle(root),token=(name,fallback)=>style.getPropertyValue(name).trim()||fallback;
     const C={forest:token('--arena-bg','#102A25'),surface:token('--arena-surface','#1B3932'),gold:token('--arena-gold','#E7C77B'),snow:token('--arena-text','#F5F1E8'),night:token('--arena-season-night','#18242F')};
@@ -1599,7 +1627,35 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     const bell=new THREE.Mesh(ownGeometry(new THREE.LatheGeometry(profile,12)),bellMetal);bell.position.set(-12,8.6,-13.1);bell.scale.setScalar(1.25);group.add(bell);
     const clapper=new THREE.Mesh(bulb,bellMetal);clapper.position.set(-12,8.55,-13.1);clapper.scale.setScalar(2);group.add(clapper);
     batch(box,gold,[[-12,10.75,-13.8,.12,.12,1.4],[-12,10.65,-13.1,.1,.45,.1]],'bell-support');
-    const brand=paint(512,128,c=>{c.fillStyle=C.night;c.fillRect(0,0,512,128);c.strokeStyle=C.gold;c.lineWidth=3;c.strokeRect(6,6,500,116);c.textAlign='center';c.fillStyle=C.gold;c.font='700 44px "Barlow Condensed",Arial,sans-serif';c.fillText('MOKIL ARENA',330,61);c.fillStyle=C.snow;c.font='600 18px Arial,sans-serif';c.fillText('CHRISTMAS EDITION 2026',330,102);});
+    const pivot=new THREE.Group();pivot.name='victory-bell';pivot.position.set(-12,10.55,-13.1);
+    group.add(pivot);
+    for(const part of [bell,clapper]){
+      part.position.sub(pivot.position);
+      pivot.add(part);
+    }
+    const brand=paint(1024,256,c=>{c.scale(2,2);c.fillStyle=C.night;c.fillRect(0,0,512,128);c.strokeStyle=C.gold;c.lineWidth=3;c.strokeRect(6,6,500,116);c.textAlign='center';c.fillStyle=C.gold;c.font='700 44px "Barlow Condensed",Arial,sans-serif';c.fillText('MOKIL ARENA',330,61);c.fillStyle=C.snow;c.font='600 18px Arial,sans-serif';c.fillText('CHRISTMAS EDITION 2026',330,102);});
+    const ctx=brand.image.getContext('2d');
+    const originalSign=ctx.getImageData(0,0,1024,256);
+    pivot.userData.caption='';
+    celebrate=(name,seconds)=>{
+      if(pivot.userData.caption!==name){
+        pivot.userData.caption=name;
+        if(!name)ctx.putImageData(originalSign,0,0);
+        else{
+          ctx.fillStyle=C.forest;ctx.fillRect(0,0,512,128);
+          ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.strokeRect(5,5,502,118);
+          ctx.fillStyle=C.gold;ctx.font='bold 18px Arial,sans-serif';
+          ctx.fillText('★  GOLDEN BELL  ★',323,36);
+          ctx.fillStyle=C.snow;ctx.font='900 44px sans-serif';
+          ctx.fillText(name,323,83,320);
+          ctx.fillStyle=C.gold;ctx.font='bold 15px sans-serif';ctx.fillText('목일중 골든벨 우승',323,110);
+        }
+        brand.needsUpdate=true;
+      }
+      const swing=name&&!reduced.matches?Math.max(0,1-seconds/5):0;
+      pivot.rotation.z=.48*swing*Math.sin(seconds*8);
+      clapper.position.x=.45*swing*Math.sin(seconds*8-1);
+    };
     const boardMaterial=ownMaterial(new THREE.MeshBasicMaterial({map:brand,toneMapped:false}));for(const node of legacy)if(node.isMesh && node.material?.map===boardTexture)swap(node,boardMaterial);
     const seeds=winterSnowSeeds(128),flakes=ownGeometry(new THREE.BufferGeometry());
     flakes.setAttribute('position',new THREE.Float32BufferAttribute(seeds.flatMap(p=>p.slice(0,3)),3));
@@ -1630,6 +1686,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     active=true;renderer.shadowMap.needsUpdate=true;
   }
   function restore(){
+    celebrate=null;
     for(const [node,material]of swaps)node.material=material;swaps.clear();for(const [node,visible]of visibility)node.visible=visible;visibility.clear();
     scene.background=original.background;scene.fog=original.fog;for(const l of lights){l.node.color.copy(l.color);if(l.ground)l.node.groundColor.copy(l.ground);l.node.intensity=l.intensity;}
     if(group){scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.clear();}
@@ -1658,7 +1715,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
   }
   function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}window.removeEventListener('pagehide',onPageHide);}
   function onPageHide(e){if(!e.persisted)dispose();}window.addEventListener('pagehide',onPageHide);
-  return {sync,dispose,inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
+  return {sync,dispose,celebrate:(name,seconds)=>celebrate?.(name,seconds),inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
 }
 /* PHASE03 ARENA END */
 /* PHASE03 INIT */ const winterArena=createWinterArena(THREE,scene,renderer,boardTex,$('join')); winterArena.sync(); /* PHASE03 INIT END */
@@ -1867,11 +1924,51 @@ function droneLabel(active){
 droneLabel(false);
 droneButton.onclick=()=>{
   if(S.role!=='teacher')return;
+  if(ceremony)ceremony.auto=false;
   droneId=null;shotTime=0;droneFrame=lastT;
   if(!document.body.classList.contains('phone')&&document.body.classList.contains('menuOpen'))$('menuBtn').click();
   setCamMode(S.camMode==='drone'?'overview':'drone');
 };
+let ceremony=null;
+function victoryShot(t){
+  const game=S.game;
+  if(game.phase!=='end'||!game.winners?.length){
+    if(ceremony){
+      delete $('game').dataset.victory;
+      winterArena.celebrate('',0);
+      if(ceremony.auto&&S.camMode==='drone'){
+        setCamMode(ceremony.mode,false);
+        Object.assign(camS,ceremony.camera);
+      }
+      ceremony=null;
+    }
+    return;
+  }
+  if(!ceremony){
+    const auto=S.role==='teacher'&&!droneMotion.matches;
+    ceremony={start:t,auto,mode:S.camMode,camera:{...camS},ids:Object.keys(game.winnerIds)};
+    if(auto){$('game').dataset.victory='on';setCamMode('drone',false);}
+  }
+  const seconds=Math.max(0,(t-ceremony.start)/1000);
+  const index=Math.floor(Math.max(0,seconds-4)/5)%game.winners.length;
+  const id=ceremony.ids[index];
+  const target=id?S.players.get(id):null;
+  winterArena.celebrate(target?.n||game.winners[index],seconds);
+  if(S.camMode!=='drone')ceremony.auto=false;
+  if(!ceremony.auto){delete $('game').dataset.victory;return;}
+  const board=seconds<4||!target;
+  const key=board?'board':id;
+  if(ceremony.key!==key){
+    ceremony.key=key;ceremony.from={...camS};
+    ceremony.since=board?0:4+5*Math.floor((seconds-4)/5);
+  }
+  const dest=board?{tx:0,ty:10,tz:Z3(214)+.92,yaw:0,pitch:.13,dist:Math.max(31,20/(camera.aspect*Math.tan(camera.fov*Math.PI/360)))}:
+    {tx:X3(target.rx),ty:1.6,tz:Z3(target.ry),yaw:0,pitch:.44,dist:13};
+  const u=Math.min(1,(seconds-ceremony.since)/(board?1.1:1.8));
+  for(const k in dest)camS[k]=ceremony.from[k]+(dest[k]-ceremony.from[k])*u*u*(3-2*u);
+}
 function droneStep(dt){
+  if(ceremony?.auto)return;
   // The movement step is capped at 50 ms. Use the render timestamp for broadcast shots.
   if(lastT>droneFrame)dt=Math.min(.6,(lastT-droneFrame)/1000);
   droneFrame=lastT;
@@ -2150,6 +2247,8 @@ function foldBody(hidden){
   foldRound=S.game.round;
 }
 fold.onclick=()=>foldBody(!$('arenaQuestionBody').hidden);
+// Every role: a new question always opens unfolded.
+function foldTick(){if(foldRound!==S.game.round)foldBody(false)}
 $('qlist').insertAdjacentHTML('beforebegin',`
   <div class="queueBox">
     <div><button id="queueRun" class="btn g">자동 시작</button>
@@ -2236,7 +2335,7 @@ function flowTick(){
   }
   if(g.phase==='locked'&&cuePhase!=='locked')sfx('lock');
   cueRound=g.round;cuePhase=g.phase;
-  if(foldRound!==g.round)foldBody(false);
+  foldTick();
   if(!running&&!current)return;
   if(g.phase==='lobby'&&current&&!current.sent)return stopFlow();
   if(g.closed||g.phase==='end'||g.autoEndAt||S.leaving||bankRef!==S.myBank)return stopFlow();
@@ -2292,7 +2391,7 @@ function duckCue(k){
 /* ---------- 메인 루프 ---------- */
 let lastT = performance.now();
 function frame(t){
-  /* PHASE03 FRAME */ winterArena.sync(t); /* PHASE03 FRAME END */
+  /* PHASE03 FRAME */ winterArena.sync(t); victoryShot(t); /* PHASE03 FRAME END */
   const dt = Math.min(.05, (t - lastT)/1000); lastT = t;
   update(dt, t);
   flagMeshes.forEach((f, i) => { f.rotation.y = Math.sin(t/500 + i*1.3)*.35 - .2; });
@@ -2323,6 +2422,7 @@ function update(dt, t){
     const l = Math.hypot(mx, my); if (l > 1){ mx /= l; my /= l; }
     me.walking = l > .05;
     if (me.walking){ me.x += mx*SPEED*dt; me.y += my*SPEED*dt; me.walkT = (me.walkT || 0) + dt; me.ang = Math.atan2(mx, my); }
+    if (!isT && !out) shoveStep(me, dt, frozen);
     me.x = clamp(me.x, 30, W-30); me.y = clamp(me.y, isT ? 248 : 284, H-14);
     if (out) pushOut(me);
     else if (!isT && g.phase === 'locked' && g.picks[S.id]) keepIn(me, zoneRect(g.picks[S.id]));
@@ -2497,6 +2597,7 @@ setInterval(() => {
   if (DEMO) { const n = Date.now(); for (const [id, p] of S.players) if (!S.owned.has(id) && id !== S.id && n - (p.seen||n) > 7000) S.players.delete(id); }
   $('hudInfo').textContent = document.body.classList.contains('phone') ? `🏫 ${S.room} · 👥 ${S.players.size} · 🙋 ${aliveCount()}` : `🏫 방 ${S.room} · 👥 ${S.players.size}명 · 🙋 생존 ${aliveCount()}명`;
   renderRoster();
+  foldTick();
   if (S.role === 'teacher'){ teacherTick(); flowTick(); updatePanel(); }
 }, 250);
 

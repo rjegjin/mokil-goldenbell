@@ -17,6 +17,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
   const ownGeometry=g=>(geometries.add(g),g),ownMaterial=m=>(materials.add(m),m),ownTexture=t=>(textures.add(t),t);
   function swap(node,material){if(!swaps.has(node))swaps.set(node,node.material);node.material=material;}
   function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=ownTexture(new THREE.CanvasTexture(c));t.colorSpace=THREE.SRGBColorSpace;return t;}
+  let celebrate=null;
   function build(){
     const style=getComputedStyle(root),token=(name,fallback)=>style.getPropertyValue(name).trim()||fallback;
     const C={forest:token('--arena-bg','#102A25'),surface:token('--arena-surface','#1B3932'),gold:token('--arena-gold','#E7C77B'),snow:token('--arena-text','#F5F1E8'),night:token('--arena-season-night','#18242F')};
@@ -49,7 +50,35 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     const bell=new THREE.Mesh(ownGeometry(new THREE.LatheGeometry(profile,12)),bellMetal);bell.position.set(-12,8.6,-13.1);bell.scale.setScalar(1.25);group.add(bell);
     const clapper=new THREE.Mesh(bulb,bellMetal);clapper.position.set(-12,8.55,-13.1);clapper.scale.setScalar(2);group.add(clapper);
     batch(box,gold,[[-12,10.75,-13.8,.12,.12,1.4],[-12,10.65,-13.1,.1,.45,.1]],'bell-support');
-    const brand=paint(512,128,c=>{c.fillStyle=C.night;c.fillRect(0,0,512,128);c.strokeStyle=C.gold;c.lineWidth=3;c.strokeRect(6,6,500,116);c.textAlign='center';c.fillStyle=C.gold;c.font='700 44px "Barlow Condensed",Arial,sans-serif';c.fillText('MOKIL ARENA',330,61);c.fillStyle=C.snow;c.font='600 18px Arial,sans-serif';c.fillText('CHRISTMAS EDITION 2026',330,102);});
+    const pivot=new THREE.Group();pivot.name='victory-bell';pivot.position.set(-12,10.55,-13.1);
+    group.add(pivot);
+    for(const part of [bell,clapper]){
+      part.position.sub(pivot.position);
+      pivot.add(part);
+    }
+    const brand=paint(1024,256,c=>{c.scale(2,2);c.fillStyle=C.night;c.fillRect(0,0,512,128);c.strokeStyle=C.gold;c.lineWidth=3;c.strokeRect(6,6,500,116);c.textAlign='center';c.fillStyle=C.gold;c.font='700 44px "Barlow Condensed",Arial,sans-serif';c.fillText('MOKIL ARENA',330,61);c.fillStyle=C.snow;c.font='600 18px Arial,sans-serif';c.fillText('CHRISTMAS EDITION 2026',330,102);});
+    const ctx=brand.image.getContext('2d');
+    const originalSign=ctx.getImageData(0,0,1024,256);
+    pivot.userData.caption='';
+    celebrate=(name,seconds)=>{
+      if(pivot.userData.caption!==name){
+        pivot.userData.caption=name;
+        if(!name)ctx.putImageData(originalSign,0,0);
+        else{
+          ctx.fillStyle=C.forest;ctx.fillRect(0,0,512,128);
+          ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.strokeRect(5,5,502,118);
+          ctx.fillStyle=C.gold;ctx.font='bold 18px Arial,sans-serif';
+          ctx.fillText('★  GOLDEN BELL  ★',323,36);
+          ctx.fillStyle=C.snow;ctx.font='900 44px sans-serif';
+          ctx.fillText(name,323,83,320);
+          ctx.fillStyle=C.gold;ctx.font='bold 15px sans-serif';ctx.fillText('목일중 골든벨 우승',323,110);
+        }
+        brand.needsUpdate=true;
+      }
+      const swing=name&&!reduced.matches?Math.max(0,1-seconds/5):0;
+      pivot.rotation.z=.48*swing*Math.sin(seconds*8);
+      clapper.position.x=.45*swing*Math.sin(seconds*8-1);
+    };
     const boardMaterial=ownMaterial(new THREE.MeshBasicMaterial({map:brand,toneMapped:false}));for(const node of legacy)if(node.isMesh && node.material?.map===boardTexture)swap(node,boardMaterial);
     const seeds=winterSnowSeeds(128),flakes=ownGeometry(new THREE.BufferGeometry());
     flakes.setAttribute('position',new THREE.Float32BufferAttribute(seeds.flatMap(p=>p.slice(0,3)),3));
@@ -80,6 +109,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     active=true;renderer.shadowMap.needsUpdate=true;
   }
   function restore(){
+    celebrate=null;
     for(const [node,material]of swaps)node.material=material;swaps.clear();for(const [node,visible]of visibility)node.visible=visible;visibility.clear();
     scene.background=original.background;scene.fog=original.fog;for(const l of lights){l.node.color.copy(l.color);if(l.ground)l.node.groundColor.copy(l.ground);l.node.intensity=l.intensity;}
     if(group){scene.remove(group);group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});group.clear();}
@@ -108,6 +138,6 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
   }
   function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}window.removeEventListener('pagehide',onPageHide);}
   function onPageHide(e){if(!e.persisted)dispose();}window.addEventListener('pagehide',onPageHide);
-  return {sync,dispose,inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
+  return {sync,dispose,celebrate:(name,seconds)=>celebrate?.(name,seconds),inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
 }
 /* PHASE03 ARENA END */

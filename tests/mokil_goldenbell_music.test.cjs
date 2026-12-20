@@ -34,3 +34,19 @@ test('autoplay rejection is explained; stale rejection cannot overwrite a newer 
  s.BGM.audio.play=()=>Promise.resolve();s.ctx.bgmChoose(2);oldReject(Error('blocked'));await Promise.resolve();await Promise.resolve();assert.doesNotMatch(s.controls.musicStatus.textContent,/눌러/);
  s.BGM.audio.play=()=>Promise.reject(Error('blocked'));s.ctx.bgmApplyVolume();await Promise.resolve();await Promise.resolve();assert.match(s.controls.musicStatus.textContent,/눌러/);
 });
+test('Christmas playlist contains recognizable carols and verified local recordings',()=>{
+ const crypto=require('node:crypto'),manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/music/manifest.json'),'utf8')),s=setup();
+ assert(manifest.tracks.some(t=>(t.originalTitle||t.title)==='Jingle Bells'),'Christmas selection must include Jingle Bells');
+ assert(manifest.tracks.some(t=>(t.originalTitle||t.title)==='Silent Night'),'Christmas selection must include Silent Night');
+ assert.equal(manifest.tracks.length,10);assert.equal(manifest.license,'CC BY 4.0');
+ assert.deepEqual(JSON.parse(JSON.stringify(s.MUSIC_TRACKS)),manifest.tracks.map(({title,use,src,source})=>({title,use,src,source})));
+ for(const t of manifest.tracks){assert.match(t.isrc,/^USUAN\d{7}$/);assert.match(t.src,/^assets\/music\/carol-\d{2}\.mp3$/);assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'..',t.src))).digest('hex'),t.sha256);}
+});
+
+test('engine comparison only ignores literal playlist data and rejects executable replacements',()=>{const {normalizeMusicData}=require('./music-data.cjs');assert.equal(normalizeMusicData('const MUSIC_TRACKS = [\n {"title":"carol"}\n];\nfunction judge(){return 1}'),'const MUSIC_TRACKS = [];\nfunction judge(){return 1}');assert.throws(()=>normalizeMusicData('const MUSIC_TRACKS = [\n (()=>42)()\n];'));});
+
+test('party mix opens with Jingle Bells and starts at 32% volume',()=>{
+ const s=setup();
+ assert.match(s.MUSIC_TRACKS[0].title,/Jingle Bells/);
+ s.ctx.bgmInit();assert.equal(s.BGM.audio.volume,.32);
+});

@@ -9,6 +9,8 @@ function foldBody(hidden){
   foldRound=S.game.round;
 }
 fold.onclick=()=>foldBody(!$('arenaQuestionBody').hidden);
+// Every role: a new question always opens unfolded.
+function foldTick(){if(foldRound!==S.game.round)foldBody(false)}
 $('qlist').insertAdjacentHTML('beforebegin',`
   <div class="queueBox">
     <div><button id="queueRun" class="btn g">자동 시작</button>
@@ -95,7 +97,7 @@ function flowTick(){
   }
   if(g.phase==='locked'&&cuePhase!=='locked')sfx('lock');
   cueRound=g.round;cuePhase=g.phase;
-  if(foldRound!==g.round)foldBody(false);
+  foldTick();
   if(!running&&!current)return;
   if(g.phase==='lobby'&&current&&!current.sent)return stopFlow();
   if(g.closed||g.phase==='end'||g.autoEndAt||S.leaving||bankRef!==S.myBank)return stopFlow();

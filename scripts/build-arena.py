@@ -10,7 +10,7 @@ for file in ['index.html','full-sync-70/index.html']:
  anchor='renderer.shadowMap.needsUpdate = true;\n\n'
  assert s.count(anchor)==1,file
  s=s.replace(anchor,anchor+code+'\n/* PHASE03 INIT */ const winterArena=createWinterArena(THREE,scene,renderer,boardTex,$(\'join\')); winterArena.sync(); /* PHASE03 INIT END */\n',1)
- s=s.replace('function frame(t){\n','function frame(t){\n  /* PHASE03 FRAME */ winterArena.sync(t); /* PHASE03 FRAME END */\n',1)
+ s=s.replace('function frame(t){\n','function frame(t){\n  /* PHASE03 FRAME */ winterArena.sync(t); victoryShot(t); /* PHASE03 FRAME END */\n',1)
  s=re.sub(r'<!-- PHASE03 SNOW CONTROL START -->[\s\S]*?<!-- PHASE03 SNOW CONTROL END -->\n?', '',s)
  control='<!-- PHASE03 SNOW CONTROL START -->\n    <label id="arenaSnowControl" class="chip"><input id="arenaSnowToggle" type="checkbox">눈 내리기</label>\n<!-- PHASE03 SNOW CONTROL END -->'
  s=s.replace('<div id="hud" hidden>','<div id="hud" hidden>\n'+control,1)

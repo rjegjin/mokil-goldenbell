@@ -11,11 +11,51 @@ function droneLabel(active){
 droneLabel(false);
 droneButton.onclick=()=>{
   if(S.role!=='teacher')return;
+  if(ceremony)ceremony.auto=false;
   droneId=null;shotTime=0;droneFrame=lastT;
   if(!document.body.classList.contains('phone')&&document.body.classList.contains('menuOpen'))$('menuBtn').click();
   setCamMode(S.camMode==='drone'?'overview':'drone');
 };
+let ceremony=null;
+function victoryShot(t){
+  const game=S.game;
+  if(game.phase!=='end'||!game.winners?.length){
+    if(ceremony){
+      delete $('game').dataset.victory;
+      winterArena.celebrate('',0);
+      if(ceremony.auto&&S.camMode==='drone'){
+        setCamMode(ceremony.mode,false);
+        Object.assign(camS,ceremony.camera);
+      }
+      ceremony=null;
+    }
+    return;
+  }
+  if(!ceremony){
+    const auto=S.role==='teacher'&&!droneMotion.matches;
+    ceremony={start:t,auto,mode:S.camMode,camera:{...camS},ids:Object.keys(game.winnerIds)};
+    if(auto){$('game').dataset.victory='on';setCamMode('drone',false);}
+  }
+  const seconds=Math.max(0,(t-ceremony.start)/1000);
+  const index=Math.floor(Math.max(0,seconds-4)/5)%game.winners.length;
+  const id=ceremony.ids[index];
+  const target=id?S.players.get(id):null;
+  winterArena.celebrate(target?.n||game.winners[index],seconds);
+  if(S.camMode!=='drone')ceremony.auto=false;
+  if(!ceremony.auto){delete $('game').dataset.victory;return;}
+  const board=seconds<4||!target;
+  const key=board?'board':id;
+  if(ceremony.key!==key){
+    ceremony.key=key;ceremony.from={...camS};
+    ceremony.since=board?0:4+5*Math.floor((seconds-4)/5);
+  }
+  const dest=board?{tx:0,ty:10,tz:Z3(214)+.92,yaw:0,pitch:.13,dist:Math.max(31,20/(camera.aspect*Math.tan(camera.fov*Math.PI/360)))}:
+    {tx:X3(target.rx),ty:1.6,tz:Z3(target.ry),yaw:0,pitch:.44,dist:13};
+  const u=Math.min(1,(seconds-ceremony.since)/(board?1.1:1.8));
+  for(const k in dest)camS[k]=ceremony.from[k]+(dest[k]-ceremony.from[k])*u*u*(3-2*u);
+}
 function droneStep(dt){
+  if(ceremony?.auto)return;
   // The movement step is capped at 50 ms. Use the render timestamp for broadcast shots.
   if(lastT>droneFrame)dt=Math.min(.6,(lastT-droneFrame)/1000);
   droneFrame=lastT;

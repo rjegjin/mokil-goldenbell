@@ -56,7 +56,7 @@ body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #r
 @media(orientation:landscape) and (max-height:540px){body.phone #game[data-role=teacher] #tbar::before{content:'↕ 스크롤하여 진행 제어';display:block;flex-basis:100%;font:600 10px/1.4 var(--arena-font-body);color:#334155;text-align:center}}
 
 #foldQuestion,#queueQuick{display:none}
-#game[data-role=teacher] :is(#foldQuestion,#queueQuick):not([hidden]){display:block;pointer-events:auto;touch-action:manipulation;min-height:38px;background:var(--arena-bg);color:var(--arena-gold);border:1px solid var(--arena-border);border-radius:8px;padding:4px 9px;font-weight:800;white-space:nowrap}
+#game #foldQuestion:not([hidden]),#game[data-role=teacher] #queueQuick:not([hidden]){display:block;pointer-events:auto;touch-action:manipulation;min-height:38px;background:var(--arena-bg);color:var(--arena-gold);border:1px solid var(--arena-border);border-radius:8px;padding:4px 9px;font-weight:800;white-space:nowrap}
 #game[data-role=teacher] .arena-question-head{flex-wrap:wrap;gap:5px}
 #game[data-role=teacher] #qbNum{margin-right:auto}
 #game #arenaQuestionBody[hidden]{display:none}
@@ -81,3 +81,11 @@ body.phone #game #revealBox #r2{background:#166534!important}body.phone #game #r
 
 body #game:not([data-role=teacher]) #hud #droneBtn{display:none!important}
 #game #hud #droneBtn[aria-pressed=true]{background:#f3cf76;color:#102a25}
+
+#game[data-role=teacher][data-victory=on] #qbar,
+#game[data-role=teacher][data-victory=on] #contestEvent:not([hidden]){display:none!important}
+/* Phone portrait: compact question card (user request 2026-12-20); fold hides the body. */
+@media(max-width:767px) and (orientation:portrait){#game #qbar{padding:7px 10px}#game .arena-question-head{margin-bottom:4px}#game #qbText{font-size:15px;line-height:1.35}#game #arenaQuestionBody{max-height:17vh;max-height:17dvh}#game #arenaOptions{grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}#game #arenaOptions li{font-size:12px;padding:4px 7px}#game #qbTime{font-size:17px}#game #arenaState{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#game #foldQuestion:not([hidden]){min-height:32px;padding:2px 8px;font-size:12px}#game .arena-heading{min-height:38px;padding:5px 12px}}
+@media(orientation:landscape) and (max-height:540px){#game #foldQuestion:not([hidden]){min-height:28px;padding:1px 8px;font-size:12px}}
+/* Shove sits above the phone quick-action row so the row keeps clear of the menu button. */
+body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc(100% + 8px)}

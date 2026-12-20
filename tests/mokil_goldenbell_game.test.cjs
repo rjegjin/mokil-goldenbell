@@ -55,3 +55,35 @@ test('existing jump and wave visibly animate body and arm transforms',()=>{
   s.ctx.doEmote('jump');s.advance(200);s.ctx.animChar(s.S.me,v,.016,0,true);assert(v.body.position.y>1);
   s.advance(701);s.ctx.doEmote('wave');s.advance(200);s.ctx.animChar(s.S.me,v,.016,0,true);assert(v.armR.rotation.z>2);
 });
+test('recovery protects survivors, excludes late arrivals and admits correct answers only',()=>{
+ const s=setup(),g=s.S.game;
+ g.out={b:1,c:1,d:1};g.late={d:1};
+ for(const [id,x] of [['a',900],['b',380],['c',900],['d',380]])s.S.players.set(id,{id,n:id,x,y:500});
+ s.controls.recoveryNext={checked:true};
+ s.ctx.askQuestion('복귀','O','','ox');
+ assert.deepEqual(Object.keys(s.S.game.recovery),['b','c']);
+ finish(s);
+ assert.deepEqual(Object.keys(s.S.game.out).sort(),['c','d']);
+ assert.equal(s.S.game.survivors,2);
+ assert.equal(s.S.game.autoEndAt,0);
+});
+test('room seat transaction admits 14 pairs and one teacher, then frees disconnected seats',async()=>{
+ const db=new Map(),disconnect=new Map();
+ const D={ref:(_,key)=>key,child:(r,id)=>r+'/'+id,get:async()=>{},
+ onDisconnect:key=>({remove:async()=>disconnect.set(key,true),cancel:async()=>disconnect.delete(key)}),
+ runTransaction:async(key,change)=>{
+   const value=change(db.get(key));
+   if(value)db.set(key,value);
+   return {committed:!!value};
+ }};
+ const reserve=part('  async function reserve(group)','  return {\n    reserve,');
+ let i=0;
+ const join=group=>vm.runInNewContext(reserve+';reserve(group)',{D,group,db,base:'test',token:'u'+(++i)});
+ for(const group of [...Array.from({length:14},(_,n)=>String(n+1)),'teacher']){
+   const r=await Promise.allSettled([join(group),join(group),join(group)]);
+   assert.equal(r.filter(x=>x.status==='fulfilled').length,group==='teacher'?1:2);
+ }
+ assert.equal(disconnect.size,29);
+ delete db.get('test/seats/1').u1;
+ await join('1');
+});
