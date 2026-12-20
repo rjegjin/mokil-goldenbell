@@ -12,10 +12,10 @@ for file in ['index.html','full-sync-70/index.html']:
  s=s.replace(anchor,anchor+code+'\n/* PHASE03 INIT */ const winterArena=createWinterArena(THREE,scene,renderer,boardTex,$(\'join\')); winterArena.sync(); /* PHASE03 INIT END */\n',1)
  s=s.replace('function frame(t){\n','function frame(t){\n  /* PHASE03 FRAME */ winterArena.sync(t); victoryShot(t); /* PHASE03 FRAME END */\n',1)
  s=re.sub(r'<!-- PHASE03 SNOW CONTROL START -->[\s\S]*?<!-- PHASE03 SNOW CONTROL END -->\n?', '',s)
- control='<!-- PHASE03 SNOW CONTROL START -->\n    <label id="arenaSnowControl" class="chip"><input id="arenaSnowToggle" type="checkbox">눈 내리기</label>\n<!-- PHASE03 SNOW CONTROL END -->'
+ control='<!-- PHASE03 SNOW CONTROL START -->\n    <label id="arenaThemeControl" class="chip"><input id="arenaThemeToggle" type="checkbox">🎄 크리스마스</label>\n    <label id="arenaSnowControl" class="chip"><input id="arenaSnowToggle" type="checkbox">눈 내리기</label>\n<!-- PHASE03 SNOW CONTROL END -->'
  s=s.replace('<div id="hud" hidden>','<div id="hud" hidden>\n'+control,1)
  s=re.sub(r'<style id="phase03-arena-ui">[\s\S]*?</style>\n?', '',s)
- css='#game #arenaSnowControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaSnowToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowToggle:focus-visible{outline:3px solid var(--arena-gold);outline-offset:3px}'
+ css='#game #arenaThemeControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaThemeToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaSnowToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowToggle:focus-visible{outline:3px solid var(--arena-gold);outline-offset:3px}'
  s=s.replace('</head>','<style id="phase03-arena-ui">'+css+'</style>\n</head>',1)
 
  # Keep the spectator controls in the standalone HTML outputs.

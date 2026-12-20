@@ -476,8 +476,14 @@ body #game:not([data-role=teacher]) #hud #droneBtn{display:none!important}
 @media(orientation:landscape) and (max-height:540px){#game #foldQuestion:not([hidden]){min-height:28px;padding:1px 8px;font-size:12px}}
 /* Shove sits above the phone quick-action row so the row keeps clear of the menu button. */
 body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc(100% + 8px)}
+/* Teacher/broadcast screen on tablets and PCs (2026-12-20): compact question panel. Options are also painted on the floor zones, so they sit in one row. */
+@media(min-width:600px){#game[data-role=teacher] #arenaHud{width:min(980px,calc(100% - 24px))}#game[data-role=teacher] .arena-heading{min-height:38px;padding:4px 16px}#game[data-role=teacher] #qbar{padding:8px 16px}#game[data-role=teacher] .arena-question-head{margin-bottom:2px}#game[data-role=teacher] #qbText{font-size:21px;line-height:1.3}#game[data-role=teacher] #arenaQuestionBody{max-height:none}#game[data-role=teacher] #arenaOptions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}#game[data-role=teacher] #arenaOptions li{font-size:15px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#game[data-role=teacher] #arenaTimer{margin-top:6px}#game[data-role=teacher] #arenaState{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+/* Winner fanfare flash (2026-12-21) */
+#game.fanfare::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle at 50% 45%,rgba(255,214,90,.6),rgba(255,214,90,.15) 45%,rgba(255,214,90,0) 70%);animation:gbFanfare 4.4s ease-out forwards}
+@keyframes gbFanfare{0%{opacity:0}8%{opacity:0}28%{opacity:1}40%{opacity:.35}52%{opacity:.95}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#game.fanfare::after{animation:none;opacity:0}}
 </style>
-<style id="phase03-arena-ui">#game #arenaSnowControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaSnowToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowToggle:focus-visible{outline:3px solid var(--arena-gold);outline-offset:3px}</style>
+<style id="phase03-arena-ui">#game #arenaThemeControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaThemeToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowControl{pointer-events:auto;min-height:44px;touch-action:manipulation}#game #arenaSnowToggle{width:18px;height:18px;vertical-align:middle;margin-right:8px;accent-color:var(--arena-gold)}#game #arenaSnowToggle:focus-visible{outline:3px solid var(--arena-gold);outline-offset:3px}</style>
 </head>
 <body>
 
@@ -534,6 +540,7 @@ body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc
 <!-- PHASE02 HUD MARKUP END -->
   <div id="hud" hidden>
 <!-- PHASE03 SNOW CONTROL START -->
+    <label id="arenaThemeControl" class="chip"><input id="arenaThemeToggle" type="checkbox">🎄 크리스마스</label>
     <label id="arenaSnowControl" class="chip"><input id="arenaSnowToggle" type="checkbox">눈 내리기</label>
 <!-- PHASE03 SNOW CONTROL END -->
     <span class="chip" id="hudInfo">-</span>
@@ -910,7 +917,7 @@ function normGame(g){
     allRevive: !!g.allRevive, survivors: g.survivors ?? null, outCount: g.outCount || 0,
     winners: g.winners || null, winnerIds: g.winnerIds || {}, autoEndAt: g.autoEndAt || 0, notice: g.notice || null, closed: g.closed || 0,
     picks: g.picks || {}, pickN: g.pickN || {}, lockOut: g.lockOut || 0,
-    qtype: g.qtype === 'mc' ? 'mc' : 'ox', opts: Array.isArray(g.opts) ? g.opts : []
+    qtype: g.qtype === 'mc' ? 'mc' : 'ox', opts: Array.isArray(g.opts) ? g.opts : [], shoveOff: !!g.shoveOff
   };
 }
 S.game = normGame();
@@ -971,7 +978,7 @@ function applyGame(raw){
     if (g.phase === 'reveal' && prev.phase !== 'reveal'){ sfx('reveal'); setTimeout(() => sfx('good'), 250); }
     updatePanel();
   }
-  if (g.phase === 'end' && prev.phase !== 'end') { startConfetti(); sfx('win'); }
+  if (g.phase === 'end' && prev.phase !== 'end') grandFanfare();
   if (g.notice && g.notice.t !== prev.notice?.t && g.notice.t > S.joinT - 1000){ toast('📢 ' + g.notice.text); if (S.role === 'student') sfx('notice'); }
 }
 
@@ -1195,17 +1202,34 @@ function doEmote(k){
   setTimeout(() => document.querySelectorAll('#emoteBar button').forEach(b => b.classList.remove('cool')), 700);
 }
 
-/* SHOVE: each client owns its position, so the pushed student's own client applies the knockback. */
-const SHOVE = {r:70, dist:110, dur:.25, cool:1500};
+/* SHOVE: each client owns its position, so the pushed student's own client applies the knockback.
+   Disputes: the teacher can switch student shoving off, nobody can shove in the last 3 s of a question,
+   and the teacher's log lists who pushed whom. The teacher can always shove (not while answers are frozen). */
+const SHOVE = {r:70, teacherR:100, dist:110, dur:.25, cool:1500, quiet:3000};
 EMO_ICON.hit = '💫';                                    // reaction shown above the pushed student
-function shoveStep(me, dt, frozen){
+function shoveStep(me, dt, frozen, isT){
   const g = S.game, now = S.net.now(), seen = S.shoveSeen || (S.shoveSeen = {});
-  for (const p of S.players.values()){
-    if (p.id === S.id || p.e !== 'shove' || !p.et || p.et <= (seen[p.id] || 0)) continue;
-    seen[p.id] = p.et + SHOVE.cool;                       // also ignores repeats within the cooldown
-    if (frozen || g.out[p.id] || now - p.et > 1000) continue;
+  if (isT){                                             // teacher: log who pushed whom, never pushed
+    for (const p of S.players.values()){
+      if (p.e !== 'hit' || !p.et || p.et <= (seen['h' + p.id] || 0)) continue;
+      seen['h' + p.id] = p.et;
+      if (now - p.et > 3000) continue;
+      let by = null, bd = 1e9;
+      for (const q of [...S.players.values(), me]) if (q !== p && q.e === 'shove' && Math.abs(p.et - q.et) < 1500){ const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd){ bd = d; by = q; } }
+      addLog('💥 ' + esc(by ? (by === me ? '선생님' : by.n) : '누군가') + ' → ' + esc(p.n) + ' 밀침');
+    }
+    return;
+  }
+  const off = !!g.shoveOff;
+  if (S.shoveOffShown !== off){ S.shoveOffShown = off; for (const b of document.querySelectorAll('#quickShove,#emoteBar [data-k="shove"]')) b.hidden = off; }
+  for (const p of [...S.players.values(), teacherNPC]){
+    const teach = p === teacherNPC, id = teach ? 'teacher' : p.id;
+    if (id === S.id || p.e !== 'shove' || !p.et || p.et <= (seen[id] || 0)) continue;
+    seen[id] = p.et + (teach ? 400 : SHOVE.cool);       // also ignores repeats within the cooldown
+    if (frozen || now - p.et > 1000) continue;
+    if (!teach && (off || g.out[p.id] || (g.phase === 'question' && g.endAt - p.et < SHOVE.quiet))) continue;
     const sx = p.rx ?? p.x, sy = p.ry ?? p.y, dx = me.x - sx, dy = me.y - sy, d = Math.hypot(dx, dy);
-    if (d > SHOVE.r) continue;
+    if (d > (teach ? SHOVE.teacherR : SHOVE.r)) continue;
     const ux = d > 1 ? dx/d : Math.sin(p.ang || 0), uy = d > 1 ? dy/d : Math.cos(p.ang || 0), v = SHOVE.dist/SHOVE.dur;
     S.kb = {x:ux*v, y:uy*v, left:SHOVE.dur};
     me.e = 'hit'; me.et = now; S.net.patch(S.id, {e:'hit', et:now});  // everyone sees the reaction
@@ -1226,7 +1250,7 @@ addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
   if (e.code === 'Space' && !e.repeat) doEmote('jump');
   if (MOVE_KEYS.includes(k)) S.moveTarget = null;
-  if (e.code === 'KeyF' && !e.repeat && S.role === 'student') doEmote('shove');
+  if (e.code === 'KeyF' && !e.repeat && (S.role === 'teacher' || !S.game.shoveOff)) doEmote('shove');
   const n = parseInt(e.key); if (S.me && n >= 1 && n <= 8) doEmote(EMOTES[n-1].k);
 });
 addEventListener('keyup', e => { S.keys[e.key.toLowerCase()] = false; });
@@ -1766,6 +1790,10 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     manualMotion=reduced.matches&&toggle.checked;
     root.dataset.arenaSnow=toggle.checked?'on':'off';
   };
+  // Christmas / default theme switch: per device, remembered in this browser.
+  const themeToggle=document.getElementById('arenaThemeToggle');
+  try{const saved=localStorage.getItem('gbTheme');if(saved==='default'||saved==='christmas')root.dataset.theme=saved;}catch{}
+  if(themeToggle){themeToggle.checked=root.dataset.theme==='christmas';themeToggle.onchange=()=>{root.dataset.theme=themeToggle.checked?'christmas':'default';try{localStorage.setItem('gbTheme',root.dataset.theme)}catch{}sync();};}
   const materials=new Set(),geometries=new Set(),textures=new Set(),swaps=new Map(),visibility=new Map();
   let group=null,snow=null,active=false,disposed=false,lastSnow=false,defaultSynced=false,lastSnowTime=null,snowTime=0;
   const ownGeometry=g=>(geometries.add(g),g),ownMaterial=m=>(materials.add(m),m),ownTexture=t=>(textures.add(t),t);
@@ -1890,7 +1918,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     if(toggle){const disabled=!want;if(toggle.disabled!==disabled)toggle.disabled=disabled;if(toggle.checked!==show)toggle.checked=show;const title=!want?'크리스마스 테마에서 사용':reduced.matches&&!show?'동작 감소로 기본 꺼짐 · 직접 켤 수 있습니다':'눈이 천천히 흩날리도록 켜기/끄기';if(toggle.title!==title)toggle.title=title;}
     defaultSynced=!want;
   }
-  function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}window.removeEventListener('pagehide',onPageHide);}
+  function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}if(themeToggle)themeToggle.onchange=null;window.removeEventListener('pagehide',onPageHide);}
   function onPageHide(e){if(!e.persisted)dispose();}window.addEventListener('pagehide',onPageHide);
   return {sync,dispose,celebrate:(name,seconds)=>celebrate?.(name,seconds),inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
 }
@@ -2425,10 +2453,29 @@ function foldBody(hidden){
   fold.textContent=hidden?'문제 펼치기':'문제 접기';
   fold.setAttribute('aria-expanded',String(!hidden));
   foldRound=S.game.round;
+  broadcastFrame();
 }
 fold.onclick=()=>foldBody(!$('arenaQuestionBody').hidden);
 // Every role: a new question always opens unfolded.
-function foldTick(){if(foldRound!==S.game.round)foldBody(false)}
+function foldTick(){if(foldRound!==S.game.round)foldBody(false);broadcastFrame();syncShoveSetting()}
+// Teacher/broadcast screen: centre the 3D view in the area below the question panel instead of behind it.
+let viewKey='';
+function broadcastFrame(){
+  const c=renderer.domElement,w=c.clientWidth,h=c.clientHeight,hud=$('arenaHud');
+  const shift=S.role==='teacher'&&w&&h&&!hud.hidden?Math.round(Math.max(0,hud.getBoundingClientRect().bottom-c.getBoundingClientRect().top)/2):0;
+  const wideFov=S.role==='teacher'&&h>w?64:0;                 // portrait tablet: show the whole field width
+  const key=shift+'|'+w+'|'+h+'|'+wideFov;if(key===viewKey)return;viewKey=key;
+  if(wideFov&&camera.fov<wideFov){camera.fov=wideFov;camera.updateProjectionMatrix();}
+  if(shift)camera.setViewOffset(w,h,0,-shift,w,h);else camera.clearViewOffset();
+}
+// Teacher setting: allow students to shove each other (stored in the shared game state).
+$('sRevive').closest('.setItem').insertAdjacentHTML('afterend',`<label class="setItem"><div><b>💥 학생끼리 밀치기 허용</b><small>끄면 학생끼리 밀 수 없어요. 마감 3초 전부터는 항상 금지 · 선생님은 언제든 밀 수 있어요(F키·💥).</small></div><input type="checkbox" id="sShove" checked class="sw"></label>`);
+function syncShoveSetting(){const box=$('sShove'),want=!S.game.shoveOff;if(box.checked!==want&&document.activeElement!==box)box.checked=want}
+$('sShove').onchange=()=>{
+  const off=!$('sShove').checked;
+  if(ARENA_TRANSPORT==='websocket')S.net.command('shove',{off});else setGame({...S.game,shoveOff:off});
+  toast(off?'학생끼리 밀치기를 껐습니다.':'학생끼리 밀치기를 켰습니다.');
+};
 $('qlist').insertAdjacentHTML('beforebegin',`
   <div class="queueBox">
     <div><button id="queueRun" class="btn g">자동 시작</button>
@@ -2574,7 +2621,30 @@ function duckCue(k){
   duckTimer=setTimeout(()=>{
     if(BGM.audio)BGM.audio.volume=BGM.volume;
     if(BGM.master)bgmApplyVolume();
-  },k==='win'?2000:k==='tick'?500:1100);
+  },k==='fanfare'?6500:k==='win'?2000:k==='tick'?500:1100);
+}
+// Winner fanfare (2026-12-21): drum roll → crash → brass "ta-ta-ta-taaa" → full chord, sparkles, crowd roar (~5.5 s),
+// a gold screen flash and a second confetti burst. Every device plays it; the teacher speaker carries it.
+function grandFanfare(){
+  const game=$('game'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  startConfetti();
+  game.classList.remove('fanfare');void game.offsetWidth;game.classList.add('fanfare');
+  setTimeout(()=>game.classList.remove('fanfare'),4600);
+  if(!calm)setTimeout(()=>{if(S.game.phase==='end')startConfetti()},2700);
+  if(!AC||S.mute)return;
+  duckCue('fanfare');
+  const t=AC.currentTime+.05,D=SFX;
+  const brass=(m,at,d,v=.07)=>{tone(D,mtof(m),at,d,'sawtooth',v,{lp:2600,attack:.02});tone(D,mtof(m+12),at,d,'square',v*.35,{lp:3500,attack:.02});};
+  for(let i=0;i<28;i++)noise(D,t+i*.04,.05,.04+i*.006,900,'bandpass');               // snare roll
+  const h=t+1.15;kick(D,h,.9,120);noise(D,h,1.6,.22,5000);                            // crash
+  for(const o of [0,.13,.26])brass(67,h+o,.12);                                       // G G G
+  brass(72,h+.4,.7,.08);for(const m of [48,55,60,64])tone(D,mtof(m),h+.4,.75,'sawtooth',.035,{lp:1800});kick(D,h+.4,.7,90);
+  brass(76,h+1.15,.16);brass(79,h+1.32,.16);                                          // E G
+  const c=h+1.5;kick(D,c,1,100);noise(D,c,2.2,.25,4500);                              // big crash on the final chord
+  brass(84,c,2.4,.09);for(const m of [48,60,64,67,72,76])tone(D,mtof(m),c,2.4,'sawtooth',.03,{lp:2200,vib:5});
+  for(let i=0;i<10;i++)tone(D,mtof(96+[0,4,7,12][i%4]),c+.3+i*.12,.35,'sine',.05);  // sparkles
+  noise(D,c+.1,3.2,.07,1400,'bandpass',.5);                                           // crowd roar
+  for(const o of [0,.25,.5])kick(D,c+1.6+o,.6,80);                                    // timpani tail
 }
 /* ---------- 메인 루프 ---------- */
 let lastT = performance.now();
@@ -2610,7 +2680,7 @@ function update(dt, t){
     const l = Math.hypot(mx, my); if (l > 1){ mx /= l; my /= l; }
     me.walking = l > .05;
     if (me.walking){ me.x += mx*SPEED*dt; me.y += my*SPEED*dt; me.walkT = (me.walkT || 0) + dt; me.ang = Math.atan2(mx, my); }
-    if (!isT && !out) shoveStep(me, dt, frozen);
+    if (!out) shoveStep(me, dt, frozen, isT);
     me.x = clamp(me.x, 30, W-30); me.y = clamp(me.y, isT ? 248 : 284, H-14);
     if (out) pushOut(me);
     else if (!isT && g.phase === 'locked' && g.picks[S.id]) keepIn(me, zoneRect(g.picks[S.id]));

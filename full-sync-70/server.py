@@ -40,7 +40,7 @@ def game_default():
         'allRevive': False, 'survivors': None, 'outCount': 0,
         'winners': None, 'winnerIds': {}, 'autoEndAt': 0, 'notice': None,
         'closed': 0, 'picks': {}, 'pickN': {}, 'lockOut': 0,
-        'qtype': 'ox', 'opts': [],
+        'qtype': 'ox', 'opts': [], 'shoveOff': False,
     }
 
 
@@ -223,7 +223,10 @@ class Room:
             await self.reveal(args)
         elif name == 'new':
             self.cancel_timers()
-            self.game = game_default()
+            self.game = {**game_default(), 'shoveOff': self.game.get('shoveOff', False)}  # teacher setting survives
+            await self.game_update()
+        elif name == 'shove':
+            self.game['shoveOff'] = bool(args.get('off'))
             await self.game_update()
         elif name == 'end':
             await self.finish_game()

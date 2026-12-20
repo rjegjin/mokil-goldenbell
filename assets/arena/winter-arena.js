@@ -12,6 +12,10 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     manualMotion=reduced.matches&&toggle.checked;
     root.dataset.arenaSnow=toggle.checked?'on':'off';
   };
+  // Christmas / default theme switch: per device, remembered in this browser.
+  const themeToggle=document.getElementById('arenaThemeToggle');
+  try{const saved=localStorage.getItem('gbTheme');if(saved==='default'||saved==='christmas')root.dataset.theme=saved;}catch{}
+  if(themeToggle){themeToggle.checked=root.dataset.theme==='christmas';themeToggle.onchange=()=>{root.dataset.theme=themeToggle.checked?'christmas':'default';try{localStorage.setItem('gbTheme',root.dataset.theme)}catch{}sync();};}
   const materials=new Set(),geometries=new Set(),textures=new Set(),swaps=new Map(),visibility=new Map();
   let group=null,snow=null,active=false,disposed=false,lastSnow=false,defaultSynced=false,lastSnowTime=null,snowTime=0;
   const ownGeometry=g=>(geometries.add(g),g),ownMaterial=m=>(materials.add(m),m),ownTexture=t=>(textures.add(t),t);
@@ -136,7 +140,7 @@ function createWinterArena(THREE,scene,renderer,boardTexture,root){
     if(toggle){const disabled=!want;if(toggle.disabled!==disabled)toggle.disabled=disabled;if(toggle.checked!==show)toggle.checked=show;const title=!want?'크리스마스 테마에서 사용':reduced.matches&&!show?'동작 감소로 기본 꺼짐 · 직접 켤 수 있습니다':'눈이 천천히 흩날리도록 켜기/끄기';if(toggle.title!==title)toggle.title=title;}
     defaultSynced=!want;
   }
-  function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}window.removeEventListener('pagehide',onPageHide);}
+  function dispose(){if(disposed)return;if(active)restore();disposed=true;if(toggle){toggle.onchange=null;toggle.checked=false;toggle.disabled=true;}if(themeToggle)themeToggle.onchange=null;window.removeEventListener('pagehide',onPageHide);}
   function onPageHide(e){if(!e.persisted)dispose();}window.addEventListener('pagehide',onPageHide);
   return {sync,dispose,celebrate:(name,seconds)=>celebrate?.(name,seconds),inspect:()=>({active,disposed,snowEnabled:lastSnow,particles:lastSnow?snow.geometry.drawRange.count:0,geometries:geometries.size,materials:materials.size,textures:textures.size,group,originalBackground:original.background,originalFog:original.fog})};
 }

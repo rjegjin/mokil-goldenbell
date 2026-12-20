@@ -7,10 +7,29 @@ function foldBody(hidden){
   fold.textContent=hidden?'문제 펼치기':'문제 접기';
   fold.setAttribute('aria-expanded',String(!hidden));
   foldRound=S.game.round;
+  broadcastFrame();
 }
 fold.onclick=()=>foldBody(!$('arenaQuestionBody').hidden);
 // Every role: a new question always opens unfolded.
-function foldTick(){if(foldRound!==S.game.round)foldBody(false)}
+function foldTick(){if(foldRound!==S.game.round)foldBody(false);broadcastFrame();syncShoveSetting()}
+// Teacher/broadcast screen: centre the 3D view in the area below the question panel instead of behind it.
+let viewKey='';
+function broadcastFrame(){
+  const c=renderer.domElement,w=c.clientWidth,h=c.clientHeight,hud=$('arenaHud');
+  const shift=S.role==='teacher'&&w&&h&&!hud.hidden?Math.round(Math.max(0,hud.getBoundingClientRect().bottom-c.getBoundingClientRect().top)/2):0;
+  const wideFov=S.role==='teacher'&&h>w?64:0;                 // portrait tablet: show the whole field width
+  const key=shift+'|'+w+'|'+h+'|'+wideFov;if(key===viewKey)return;viewKey=key;
+  if(wideFov&&camera.fov<wideFov){camera.fov=wideFov;camera.updateProjectionMatrix();}
+  if(shift)camera.setViewOffset(w,h,0,-shift,w,h);else camera.clearViewOffset();
+}
+// Teacher setting: allow students to shove each other (stored in the shared game state).
+$('sRevive').closest('.setItem').insertAdjacentHTML('afterend',`<label class="setItem"><div><b>💥 학생끼리 밀치기 허용</b><small>끄면 학생끼리 밀 수 없어요. 마감 3초 전부터는 항상 금지 · 선생님은 언제든 밀 수 있어요(F키·💥).</small></div><input type="checkbox" id="sShove" checked class="sw"></label>`);
+function syncShoveSetting(){const box=$('sShove'),want=!S.game.shoveOff;if(box.checked!==want&&document.activeElement!==box)box.checked=want}
+$('sShove').onchange=()=>{
+  const off=!$('sShove').checked;
+  if(ARENA_TRANSPORT==='websocket')S.net.command('shove',{off});else setGame({...S.game,shoveOff:off});
+  toast(off?'학생끼리 밀치기를 껐습니다.':'학생끼리 밀치기를 켰습니다.');
+};
 $('qlist').insertAdjacentHTML('beforebegin',`
   <div class="queueBox">
     <div><button id="queueRun" class="btn g">자동 시작</button>
@@ -156,5 +175,28 @@ function duckCue(k){
   duckTimer=setTimeout(()=>{
     if(BGM.audio)BGM.audio.volume=BGM.volume;
     if(BGM.master)bgmApplyVolume();
-  },k==='win'?2000:k==='tick'?500:1100);
+  },k==='fanfare'?6500:k==='win'?2000:k==='tick'?500:1100);
+}
+// Winner fanfare (2026-12-21): drum roll → crash → brass "ta-ta-ta-taaa" → full chord, sparkles, crowd roar (~5.5 s),
+// a gold screen flash and a second confetti burst. Every device plays it; the teacher speaker carries it.
+function grandFanfare(){
+  const game=$('game'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  startConfetti();
+  game.classList.remove('fanfare');void game.offsetWidth;game.classList.add('fanfare');
+  setTimeout(()=>game.classList.remove('fanfare'),4600);
+  if(!calm)setTimeout(()=>{if(S.game.phase==='end')startConfetti()},2700);
+  if(!AC||S.mute)return;
+  duckCue('fanfare');
+  const t=AC.currentTime+.05,D=SFX;
+  const brass=(m,at,d,v=.07)=>{tone(D,mtof(m),at,d,'sawtooth',v,{lp:2600,attack:.02});tone(D,mtof(m+12),at,d,'square',v*.35,{lp:3500,attack:.02});};
+  for(let i=0;i<28;i++)noise(D,t+i*.04,.05,.04+i*.006,900,'bandpass');               // snare roll
+  const h=t+1.15;kick(D,h,.9,120);noise(D,h,1.6,.22,5000);                            // crash
+  for(const o of [0,.13,.26])brass(67,h+o,.12);                                       // G G G
+  brass(72,h+.4,.7,.08);for(const m of [48,55,60,64])tone(D,mtof(m),h+.4,.75,'sawtooth',.035,{lp:1800});kick(D,h+.4,.7,90);
+  brass(76,h+1.15,.16);brass(79,h+1.32,.16);                                          // E G
+  const c=h+1.5;kick(D,c,1,100);noise(D,c,2.2,.25,4500);                              // big crash on the final chord
+  brass(84,c,2.4,.09);for(const m of [48,60,64,67,72,76])tone(D,mtof(m),c,2.4,'sawtooth',.03,{lp:2200,vib:5});
+  for(let i=0;i<10;i++)tone(D,mtof(96+[0,4,7,12][i%4]),c+.3+i*.12,.35,'sine',.05);  // sparkles
+  noise(D,c+.1,3.2,.07,1400,'bandpass',.5);                                           // crowd roar
+  for(const o of [0,.25,.5])kick(D,c+1.6+o,.6,80);                                    // timpani tail
 }

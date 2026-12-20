@@ -132,5 +132,20 @@ class ServerIntegration(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(g["out"][sid], 1)
 
 
+    async def test_teacher_shove_setting_survives_new_game_and_hit_is_relayed(self):
+        teacher, resp = await join(self.client, "teacher", "2468", "classroom-password")
+        self.track(teacher)
+        await teacher.send_json({"t": "command", "name": "shove", "args": {"off": True}})
+        await message_of(teacher, lambda m: m.get("t") == "game" and m["g"].get("shoveOff") is True)
+        await teacher.send_json({"t": "command", "name": "new", "args": {}})
+        await message_of(teacher, lambda m: m.get("t") == "game" and m["g"]["phase"] == "lobby" and m["g"].get("shoveOff") is True)
+        student, resp = await join(self.client, "student", "2468")
+        self.track(student)
+        sid = resp["id"]
+        await student.send_json({"t": "put", "d": {"n": "hit", "c": 1, "x": 300, "y": 400}})
+        await message_of(teacher, lambda m: m.get("t") == "player" and m.get("id") == sid)
+        await student.send_json({"t": "patch", "d": {"e": "hit", "et": 1}})
+        await message_of(teacher, lambda m: m.get("t") == "player" and m.get("id") == sid and m["d"].get("e") == "hit")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
