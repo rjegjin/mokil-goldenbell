@@ -25,7 +25,7 @@ ZONES = {
     'mc': {'1': (160, 305, 440, 180), '2': (680, 305, 440, 180),
            '3': (160, 525, 440, 180), '4': (680, 525, 440, 180)},
 }
-EMOTES = {'wave', 'bow', 'clap', 'cheer', 'dance', 'jump', 'heart', 'laugh', 'shove'}
+EMOTES = {'wave', 'bow', 'clap', 'cheer', 'dance', 'jump', 'heart', 'laugh', 'shove', 'hit'}
 ROOM_RE = re.compile(r'^[0-9]{3,6}$')
 
 
