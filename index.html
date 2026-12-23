@@ -1104,6 +1104,7 @@ function askQuestion(text, a, e, t='ox', opts=[]){
   const finish = committed => {
     if (!committed){
       S.pending = previousPending;
+      if (current?.sent && current.round===g.round+1 && current.item.q===text) stopFlow();
       toast('다른 운영자가 경기 상태를 바꿨어요. 문항을 다시 출제할 수 있습니다.');
       return false;
     }
@@ -2700,7 +2701,6 @@ function flowTick(){
   cueRound=g.round;cuePhase=g.phase;
   foldTick();
   if(!running&&!current)return;
-  if(S.gameWrite)return;
   if(g.phase==='lobby'&&current&&!current.sent)return stopFlow();
   if(g.closed||g.phase==='end'||g.autoEndAt||S.leaving||bankRef!==S.myBank)return stopFlow();
   if(arenaConnection==='재연결 중'){running=false;paintQueue();return}
@@ -2710,7 +2710,7 @@ function flowTick(){
       if(now-current.at>8000){stopFlow();toast('출제 응답을 확인하세요. 대기 목록을 유지합니다.')}
       return;
     }
-    if((current.questionId && g.questionId!==current.questionId)||g.round!==round||g.q!==item.q||g.qtype!==item.t||g.opts.join('\n')!==(item.o||[]).join('\n')){
+    if(g.round!==round||g.q!==item.q||g.qtype!==item.t||g.opts.join('\n')!==(item.o||[]).join('\n')){
       stopFlow();return;
     }
     if(current.sent){
@@ -2736,11 +2736,7 @@ function flowTick(){
     stopFlow();toast('문제는 500자, 보기는 180자 이내로 준비해 주세요.');return;
   }
   current={item,index,round:g.round+1,sent:true,at:now};
-  const sending = current;
-  const sent = askQuestion(item.q,item.a,item.e,item.t,item.o);
-  if(!sent)return stopFlow();
-  current.questionId = S.pending?.questionId;
-  if (typeof sent.then==='function') sent.then(ok=>{if (!ok && current===sending) stopFlow();});
+  if(!askQuestion(item.q,item.a,item.e,item.t,item.o))return stopFlow();
   paintQueue();
 }
 
@@ -3000,7 +2996,7 @@ setInterval(() => {
   $('hudInfo').textContent = document.body.classList.contains('phone') ? `🏫 ${S.room} · 👥 ${S.players.size} · 🙋 ${aliveCount()}` : `🏫 방 ${S.room} · 👥 ${S.players.size}명 · 🙋 생존 ${aliveCount()}명`;
   renderRoster();
   foldTick();
-  if (S.role === 'teacher'){ teacherTick(); flowTick(); updatePanel(); }
+  if (S.role === 'teacher'){ teacherTick(); if (!S.gameWrite) flowTick(); updatePanel(); }
 }, 250);
 
 function updatePanel(){

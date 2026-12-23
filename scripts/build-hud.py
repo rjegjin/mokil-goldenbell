@@ -45,8 +45,12 @@ for file,transport in [('index.html','firebase'),('full-sync-70/index.html','web
  s=s.replace(end,end+paint_line,1)
  flow=(a/'teacher-flow.js').read_text()
  s=s.replace('/* ---------- 메인 루프 ---------- */',flow+'/* ---------- 메인 루프 ---------- */',1)
- s=s.replace("  foldTick();\n  if (S.role === 'teacher')","  if (S.role === 'teacher')").replace('teacherTick(); flowTick(); updatePanel();','teacherTick(); updatePanel();')
+ flow_tick="if (!S.gameWrite) flowTick();" if transport=="firebase" else "flowTick();"
+ s=s.replace("  foldTick();\n  if (S.role === 'teacher')","  if (S.role === 'teacher')")
+ s=s.replace(f'teacherTick(); {flow_tick} updatePanel();','teacherTick(); updatePanel();')
+ s=s.replace('teacherTick(); flowTick(); updatePanel();','teacherTick(); updatePanel();')
  assert s.count("  if (S.role === 'teacher'){ teacherTick(); updatePanel(); }")==1,file
- s=s.replace("  if (S.role === 'teacher'){ teacherTick(); updatePanel(); }","  foldTick();\n  if (S.role === 'teacher'){ teacherTick(); flowTick(); updatePanel(); }")
+ s=s.replace("  if (S.role === 'teacher'){ teacherTick(); updatePanel(); }",
+             f"  foldTick();\n  if (S.role === 'teacher'){{ teacherTick(); {flow_tick} updatePanel(); }}")
  s=s.replace('function sfx(k){\n  if (!AC || S.mute) return;\n  const','function sfx(k){\n  if (!AC || S.mute) return;\n  duckCue(k);\n  const')
  p.write_text(s)
