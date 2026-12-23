@@ -67,7 +67,7 @@ test('recovery protects survivors, excludes late arrivals and admits correct ans
  assert.equal(s.S.game.survivors,2);
  assert.equal(s.S.game.autoEndAt,0);
 });
-test('room seat transaction admits 14 pairs and one teacher, then frees disconnected seats',async()=>{
+test('student joins skip seat limits while teacher seats remain exclusive and reusable',async()=>{
  const db=new Map(),disconnect=new Map();
  const D={ref:(_,key)=>key,child:(r,id)=>r+'/'+id,get:async()=>{},
  onDisconnect:key=>({remove:async()=>disconnect.set(key,true),cancel:async()=>disconnect.delete(key)}),
@@ -81,9 +81,10 @@ test('room seat transaction admits 14 pairs and one teacher, then frees disconne
  const join=group=>vm.runInNewContext(reserve+';reserve(group)',{D,group,db,base:'test',token:'u'+(++i)});
  for(const group of [...Array.from({length:14},(_,n)=>String(n+1)),'teacher']){
    const r=await Promise.allSettled([join(group),join(group),join(group)]);
-   assert.equal(r.filter(x=>x.status==='fulfilled').length,group==='teacher'?1:2);
+   assert.equal(r.filter(x=>x.status==='fulfilled').length,group==='teacher'?1:3);
  }
- assert.equal(disconnect.size,29);
- delete db.get('test/seats/1').u1;
- await join('1');
+ assert.deepEqual([...db.keys()],['test/seats/teacher']);
+ assert.equal(disconnect.size,1);
+ db.delete('test/seats/teacher');
+ await join('teacher');
 });

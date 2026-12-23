@@ -859,6 +859,8 @@ async function makeFirebaseNet(room){
   const token=uid();
   let ticket,monitor;
   async function reserve(group){
+    // Temporarily skip student seat reservations while keeping one host per room.
+    if(group!=='teacher')return;
     const seats=D.ref(db,base+'/seats/'+group);
     const own=D.child(seats,token);
     const cleanup=D.onDisconnect(own);
@@ -867,10 +869,10 @@ async function makeFirebaseNet(room){
     try{
       const result=await D.runTransaction(seats, seatsNow=>{
         const members=seatsNow||{};
-        if(!members[token]&&Object.keys(members).length>=(group==='teacher'?1:2))return;
+        if(!members[token]&&Object.keys(members).length>=1)return;
         return {...members,[token]:true};
       },{applyLocally:false});
-      if(!result.committed)throw Error(group==='teacher'?'이미 진행 교사가 있습니다.':group+'반 두 자리가 모두 찼습니다.');
+      if(!result.committed)throw Error('이미 진행 교사가 있습니다.');
       ticket=own;
     }catch(e){await cleanup.cancel();throw e}
   }
@@ -883,7 +885,7 @@ async function makeFirebaseNet(room){
         connected=true;
         if(offline&&S.me&&!S.leaving){
           S.leaving=true;
-          alert('연결이 끊겨 자리를 다시 확인해야 합니다. 다시 입장해 주세요.');
+          alert('연결이 끊겼습니다. 다시 입장해 주세요.');
           location.reload();
         }
       });
@@ -3148,7 +3150,7 @@ const qs = new URLSearchParams(location.search);
 $('inRoomS').value = qs.get('room') || '';
 $('inRoomT').value = localStorage.getItem('oxplaza_room') || String(Math.floor(1000 + Math.random()*9000));
 $('inName').previousElementSibling.insertAdjacentHTML('beforebegin',
-  '<label class="f" for="classNo">소속 반 · 반별 2명</label><select class="inp" id="classNo"><option value="">반 선택</option>'+
+  '<label class="f" for="classNo">소속 반</label><select class="inp" id="classNo"><option value="">반 선택</option>'+
   Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'반</option>').join('')+'</select>');
 $('classNo').value=localStorage.getItem('mokilClass')||'';
 $('inName').value = localStorage.getItem('oxplaza_name') || '';
