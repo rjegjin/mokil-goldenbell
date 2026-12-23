@@ -504,8 +504,6 @@ body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc
       <div class="tabs" role="group" aria-label="입장 역할"><button id="tabS" class="on" aria-pressed="true"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg> 학생</button><button id="tabT" aria-pressed="false"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h13v12H10M15 8h3M15 11h3"/><circle cx="6" cy="10" r="3"/><path d="M1 22v-4a5 5 0 0 1 10 0v4"/></svg> 교사</button></div>
       <div id="formS" role="group" aria-labelledby="tabS">
         <label class="f" for="inRoomS">방 코드</label><input id="inRoomS" class="inp" inputmode="numeric" maxlength="6" placeholder="선생님이 알려준 숫자" aria-describedby="roomHelp err" autocomplete="off"><p id="roomHelp" class="entry-help">선생님이 안내한 숫자 3~6자리를 입력하세요.</p>
-        <label class="f" for="classNo">소속 반</label><select class="inp" id="classNo" aria-describedby="classCountStatus"><option value="">반 선택</option></select>
-        <p id="classCountStatus" class="entry-help" hidden></p>
         <label class="f" for="inName">이름</label><input id="inName" class="inp" maxlength="8" placeholder="이름 (8자 이내)" autocomplete="nickname" aria-describedby="err">
         <label class="f" id="colorLabel">캐릭터 색</label><div class="colors" id="colors" role="group" aria-labelledby="colorLabel"></div>
         <button class="big" id="goS">운동장으로 입장! <svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
@@ -3192,6 +3190,10 @@ markColor();
 const qs = new URLSearchParams(location.search);
 $('inRoomS').value = qs.get('room') || '';
 $('inRoomT').value = localStorage.getItem('oxplaza_room') || String(Math.floor(1000 + Math.random()*9000));
+$('inName').previousElementSibling.insertAdjacentHTML('beforebegin',
+  '<label class="f" for="classNo">소속 반</label>' +
+  '<select class="inp" id="classNo" aria-describedby="classCountStatus"><option value="">반 선택</option></select>' +
+  '<p id="classCountStatus" class="entry-help" hidden></p>');
 CLASS_NUMBERS.forEach(number => $('classNo').add(new Option(`${number}반`, number)));
 $('classNo').value=localStorage.getItem('mokilClass')||'';
 $('inName').value = localStorage.getItem('oxplaza_name') || '';
