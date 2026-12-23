@@ -88,3 +88,18 @@ test('student joins skip seat limits while teacher seats remain exclusive and re
  db.delete('test/seats/teacher');
  await join('teacher');
 });
+
+test('class totals count connected students by class and exclude the teacher and bots',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(part('const CLASS_NUMBERS','setInterval(() => {\n  if (!S.net) return;'),ctx);
+  assert.equal(typeof ctx.countPlayerClasses,'function');
+  const counts=ctx.countPlayerClasses(new Map([
+    ['teacher',{n:'7반 교사'}],['a',{n:'7반 학생'}],['b',{n:'7반 학생'}],
+    ['c',{n:'14반 학생'}],['d',{n:'15반 학생'}],['bot1',{n:'2반 테스트',b:1}]
+  ]));
+  assert.equal(counts.length,14);
+  assert.equal(counts[0],0);
+  assert.equal(counts[1],0);
+  assert.equal(counts[6],2);
+  assert.equal(counts[13],1);
+});

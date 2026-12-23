@@ -504,6 +504,8 @@ body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc
       <div class="tabs" role="group" aria-label="입장 역할"><button id="tabS" class="on" aria-pressed="true"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg> 학생</button><button id="tabT" aria-pressed="false"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h13v12H10M15 8h3M15 11h3"/><circle cx="6" cy="10" r="3"/><path d="M1 22v-4a5 5 0 0 1 10 0v4"/></svg> 교사</button></div>
       <div id="formS" role="group" aria-labelledby="tabS">
         <label class="f" for="inRoomS">방 코드</label><input id="inRoomS" class="inp" inputmode="numeric" maxlength="6" placeholder="선생님이 알려준 숫자" aria-describedby="roomHelp err" autocomplete="off"><p id="roomHelp" class="entry-help">선생님이 안내한 숫자 3~6자리를 입력하세요.</p>
+        <label class="f" for="classNo">소속 반</label><select class="inp" id="classNo" aria-describedby="classCountStatus"><option value="">반 선택</option></select>
+        <p id="classCountStatus" class="entry-help" hidden></p>
         <label class="f" for="inName">이름</label><input id="inName" class="inp" maxlength="8" placeholder="이름 (8자 이내)" autocomplete="nickname" aria-describedby="err">
         <label class="f" id="colorLabel">캐릭터 색</label><div class="colors" id="colors" role="group" aria-labelledby="colorLabel"></div>
         <button class="big" id="goS">운동장으로 입장! <svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
@@ -629,6 +631,7 @@ body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc
                 </ol>
                 <div class="linkRow"><span id="tLink">-</span><button class="btn" id="copyLink">🔗 링크 복사</button></div>
                 <div class="bigStat"><span id="tJoined">0</span>명 접속 중</div>
+                <p id="tClassCounts" class="hintTxt" aria-label="반별 접속 인원"></p>
               </div>
             </div>
           </section>
@@ -847,17 +850,22 @@ class DemoNet {
   now(){ return Date.now(); }
 }
 
-async function makeFirebaseNet(room){
+async function firebaseDatabase(){
   const A = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
   const D = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
   const app = A.getApps().length ? A.getApp() : A.initializeApp(FIREBASE_CONFIG);
-  const db = D.getDatabase(app);
+  return {D, db:D.getDatabase(app)};
+}
+
+async function makeFirebaseNet(room){
+  const {D, db} = await firebaseDatabase();
   const base = 'oxplaza/' + room;
   let off = 0;
   D.onValue(D.ref(db, '.info/serverTimeOffset'), s => off = s.val() || 0);
   const pr = D.ref(db, base + '/players');
+  const classCountsRef = D.ref(db, base + '/classCounts');
   const token=uid();
-  let ticket,monitor;
+  let ticket,monitor,classCountsCleanup,lastPublishedCounts;
   async function reserve(group){
     // Temporarily skip student seat reservations while keeping one host per room.
     if(group!=='teacher')return;
@@ -882,6 +890,10 @@ async function makeFirebaseNet(room){
       let offline=false,connected=false;
       monitor=D.onValue(D.ref(db,'.info/connected'),snap=>{
         if(!snap.val()){offline=connected;return}
+        if (!connected && ticket){
+          const cleanup = D.onDisconnect(classCountsRef);
+          cleanup.remove().then(() => { classCountsCleanup = cleanup; }).catch(console.error);
+        }
         connected=true;
         if(offline&&S.me&&!S.leaving){
           S.leaving=true;
@@ -896,10 +908,27 @@ async function makeFirebaseNet(room){
       D.onChildRemoved(pr, s => cb(s.key, null));
     },
     onGame(cb){ D.onValue(D.ref(db, base + '/game'), s => cb(s.val())); },
+    publishClassCounts(counts){
+      if (!classCountsCleanup) return;
+      const key = counts.join(',');
+      if (key === lastPublishedCounts) return;
+      lastPublishedCounts = key;
+      D.set(classCountsRef, counts).catch(error => {
+        if (lastPublishedCounts === key) lastPublishedCounts = undefined;
+        console.error(error);
+      });
+    },
     put(id, d){ const r = D.ref(db, base + '/players/' + id); D.set(r, d); D.onDisconnect(r).remove(); },
     patch(id, p){ D.update(D.ref(db, base + '/players/' + id), p); },
     del(id){
-      if(id===S.id){monitor?.();if(ticket)D.remove(ticket)}
+      if(id===S.id){
+        monitor?.();
+        if(ticket){
+          D.remove(classCountsRef)
+            .then(() => classCountsCleanup?.cancel())
+            .finally(() => D.remove(ticket)).catch(console.error);
+        }
+      }
       D.remove(D.ref(db, base + '/players/' + id));
     },
     putGame(g){ D.set(D.ref(db, base + '/game'), g); },
@@ -2850,6 +2879,16 @@ function toast(msg, kind=''){
   const el = $('toast'); el.textContent = msg; el.className = 'show ' + kind;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.className = kind, 2600);
 }
+const CLASS_NUMBERS = Array.from({length:14}, (_, i) => i + 1);
+function countPlayerClasses(players){
+  const counts = CLASS_NUMBERS.map(() => 0);
+  for (const [id, player] of players){
+    if (id === 'teacher' || player.b) continue;
+    const match = /^(1[0-4]|[1-9])반 /.exec(player.n);
+    if (match) counts[Number(match[1]) - 1]++;
+  }
+  return counts;
+}
 function aliveCount(){ let n = 0; for (const p of S.players.values()) if (!S.game.out[p.id]) n++; return n; }
 setInterval(() => {
   if (!S.net) return;
@@ -2872,6 +2911,10 @@ function updatePanel(){
   $('sAliveN').textContent = aliveCount(); $('sRoundN').textContent = S.game.round; $('sPhase').textContent = ph;
   // 하단 진행 바
   const g = S.game;
+  const counts = countPlayerClasses(S.players);
+  const summary = counts.flatMap((count, i) => count ? [`${i+1}반 ${count}명`] : []).join(' · ') || '참가 중인 반 없음';
+  if ($('tClassCounts').textContent !== summary) $('tClassCounts').textContent = summary;
+  if (!S.leaving && !g.closed) S.net.publishClassCounts?.(counts);
   renderReveal(); $('revealBox').hidden = !lk || !!autoAnswer(); $('tbar').classList.toggle('ready', lk);
   $('tbStop').hidden = g.phase !== 'question';
   let st = `Q${g.round} · ${ph}`;
@@ -3149,13 +3192,49 @@ markColor();
 const qs = new URLSearchParams(location.search);
 $('inRoomS').value = qs.get('room') || '';
 $('inRoomT').value = localStorage.getItem('oxplaza_room') || String(Math.floor(1000 + Math.random()*9000));
-$('inName').previousElementSibling.insertAdjacentHTML('beforebegin',
-  '<label class="f" for="classNo">소속 반</label><select class="inp" id="classNo"><option value="">반 선택</option>'+
-  Array.from({length:14},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'반</option>').join('')+'</select>');
+CLASS_NUMBERS.forEach(number => $('classNo').add(new Option(`${number}반`, number)));
 $('classNo').value=localStorage.getItem('mokilClass')||'';
 $('inName').value = localStorage.getItem('oxplaza_name') || '';
-$('tabS').onclick = () => { $('tabS').classList.add('on'); $('tabT').classList.remove('on'); $('formS').hidden = false; $('formT').hidden = true; $('err').textContent = ''; };
-$('tabT').onclick = () => { $('tabT').classList.add('on'); $('tabS').classList.remove('on'); $('formT').hidden = false; $('formS').hidden = true; $('err').textContent = ''; };
+let stopEntryClassCounts;
+function watchEntryClassCounts(){
+  stopEntryClassCounts?.();
+  stopEntryClassCounts = undefined;
+  const room = $('inRoomS').value.trim();
+  const status = $('classCountStatus');
+  const showCounts = counts => {
+    for (const number of CLASS_NUMBERS){
+      const count = counts?.[number - 1];
+      $('classNo').options[number].textContent = counts
+        ? `${number}반 (${Number.isSafeInteger(count) && count >= 0 ? count : 0}명)`
+        : `${number}반`;
+    }
+  };
+  showCounts(null);
+  status.hidden = DEMO || !/^\d{3,6}$/.test(room) || $('formS').hidden || $('join').hidden;
+  if (status.hidden) return;
+  status.textContent = '반별 접속 인원 확인 중…';
+  let active = true, unsubscribe;
+  const timer = setTimeout(async () => {
+    try {
+      const {D, db} = await firebaseDatabase();
+      if (!active) return;
+      unsubscribe = D.onValue(D.ref(db, 'oxplaza/' + room + '/classCounts'), snap => {
+        if (!active) return;
+        const counts = snap.val();
+        showCounts(counts);
+        status.hidden = Boolean(counts);
+        status.textContent = '교사가 접속하면 반별 인원이 표시됩니다.';
+      }, () => { status.textContent = '반별 접속 인원을 불러올 수 없습니다.'; });
+    } catch {
+      if (active) status.textContent = '반별 접속 인원을 불러올 수 없습니다.';
+    }
+  }, 300);
+  stopEntryClassCounts = () => { active = false; clearTimeout(timer); unsubscribe?.(); };
+}
+$('inRoomS').addEventListener('input', watchEntryClassCounts);
+watchEntryClassCounts();
+$('tabS').onclick = () => { $('tabS').classList.add('on'); $('tabT').classList.remove('on'); $('formS').hidden = false; $('formT').hidden = true; $('err').textContent = ''; watchEntryClassCounts(); };
+$('tabT').onclick = () => { $('tabT').classList.add('on'); $('tabS').classList.remove('on'); $('formT').hidden = false; $('formS').hidden = true; $('err').textContent = ''; watchEntryClassCounts(); };
 $('modeInfo').innerHTML = DEMO
   ? '🧪 <b>데모 모드</b> — 같은 브라우저의 여러 탭끼리만 연결돼요. 수업에서 쓰려면 파일 위쪽 FIREBASE_CONFIG에 설정값을 넣어주세요.'
   : '🌐 <b>온라인 모드</b> — 같은 방 코드로 들어온 모든 기기가 연결돼요.';
@@ -3372,6 +3451,7 @@ $('exitBtn').onclick = () => {
 $('bClose').onclick = confirmClose;
 
 function enterGame(){
+  stopEntryClassCounts?.();
   $('join').hidden = true; $('hud').hidden = false; $('quickActions').hidden = false;
   $('modeBadge').hidden = !DEMO;
   setCamMode(defaultCamMode());
