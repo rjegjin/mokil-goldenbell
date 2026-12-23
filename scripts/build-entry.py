@@ -16,7 +16,10 @@ for file in ['index.html','full-sync-70/index.html']:
  s=re.sub(r'<style id="phase01-entry">[\s\S]*?</style>\n?', '',s)
  s=s.replace('</head>','<style id="phase01-entry">\n'+css+'</style>\n</head>',1)
  a=s.index('<div id="join"');b=s.index('<!-- ================= 게임 ================= -->',a)
- s=s[:a]+markup+'\n'+s[b:]
+ host_labels=('교사·관리자','교사·관리자 비밀번호','교사·관리자로 입장') if file=='index.html' else ('교사','교사 비밀번호','교사로 입장')
+ entry=markup
+ for key,label in zip(('TAB','PASSWORD_LABEL','ENTER'),host_labels): entry=entry.replace('__HOST_'+key+'__',label)
+ s=s[:a]+entry+'\n'+s[b:]
  s=re.sub(r'<script id="phase01-entry-ui">[\s\S]*?</script>\n?', '',s)
  s=s.replace('</body>','<script id="phase01-entry-ui">\n'+js+'</script>\n</body>',1)
  s=s.replace('width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no','width=device-width, initial-scale=1')

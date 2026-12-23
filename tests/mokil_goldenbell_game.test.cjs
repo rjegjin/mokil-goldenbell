@@ -7,7 +7,7 @@ function part(start,end){const a=html.indexOf(start),b=html.indexOf(end,a+start.
 function setup(mode='auto'){
   const controls={sDur:{value:'10'},sJudgeMode:{value:mode},sRevive:{checked:false}},wire=[],timers=[],patches=[],events={},toasts=[];let now=1000;
   const S={id:'teacher',me:{id:'teacher'},keys:{},emoteCool:0,players:new Map(),pending:null,usedQ:new Set(),game:{phase:'lobby',round:0,out:{},qtype:'ox'},net:{now:()=>now,putGame:g=>wire.push(g),patch:(id,p)=>patches.push(p)}};
-  const ctx=vm.createContext({S,$:id=>controls[id]||={},applyGame:g=>S.game=g,clean:o=>JSON.parse(JSON.stringify(o)),esc:String,renderBank(){},setPanel(){},addLog(){},sfx(){},toast:m=>toasts.push(m),localStorage:{setItem(){}},setTimeout:(fn,ms)=>timers.push({fn,ms}),performance:{now:()=>now},document:{querySelectorAll:()=>[]},addEventListener:(name,fn)=>events[name]=fn,AC:null,EMOTE_SFX:{},EMO_ICON:{jump:'🦘',wave:'👋'},ZLBL:{O:'O',X:'X',1:'①',2:'②',3:'③',4:'④'}});
+  const ctx=vm.createContext({S,$:id=>controls[id]||={},applyGame:g=>S.game=g,uid:()=>String(now),clean:o=>JSON.parse(JSON.stringify(o)),esc:String,renderBank(){},setPanel(){},addLog(){},sfx(){},toast:m=>toasts.push(m),localStorage:{setItem(){}},setTimeout:(fn,ms)=>timers.push({fn,ms}),performance:{now:()=>now},document:{querySelectorAll:()=>[]},addEventListener:(name,fn)=>events[name]=fn,AC:null,EMOTE_SFX:{},EMO_ICON:{jump:'🦘',wave:'👋'},ZLBL:{O:'O',X:'X',1:'①',2:'②',3:'③',4:'④'}});
   const teacherStart=html.includes('function validAnswer(')?'function validAnswer(':'function askQuestion(';
   vm.runInContext([part('const W = 1280','const ZRGB'),part('function inZone(','const randomSpawn'),part('function normGame(','S.game = normGame();'),part('function setGame(','function applyGame('),part(teacherStart,'function endGame('),part('function teacherTick(','/* ---------- 봇'),part('function doEmote(','/* =========================================================\n   입력'),part('const MOVE_KEYS','addEventListener(\'keyup\'')].join('\n'),ctx);
   return {ctx,S,controls,wire,timers,patches,events,toasts,advance:n=>now+=n};
@@ -78,13 +78,13 @@ test('student joins skip seat limits while teacher seats remain exclusive and re
  }};
  const reserve=part('  async function reserve(group)','  return {\n    reserve,');
  let i=0;
- const join=group=>vm.runInNewContext(reserve+';reserve(group)',{D,group,db,base:'test',token:'u'+(++i)});
- for(const group of [...Array.from({length:14},(_,n)=>String(n+1)),'teacher']){
+ const join=group=>vm.runInNewContext(reserve+';reserve(group)',{D,group,db,HOST_NAMES:{teacher:'교사',admin:'관리자'},base:'test',token:'u'+(++i)});
+ for(const group of [...Array.from({length:14},(_,n)=>String(n+1)),'teacher','admin']){
    const r=await Promise.allSettled([join(group),join(group),join(group)]);
-   assert.equal(r.filter(x=>x.status==='fulfilled').length,group==='teacher'?1:3);
+   assert.equal(r.filter(x=>x.status==='fulfilled').length,['teacher','admin'].includes(group)?1:3);
  }
- assert.deepEqual([...db.keys()],['test/seats/teacher']);
- assert.equal(disconnect.size,1);
+ assert.deepEqual([...db.keys()],['test/seats/teacher','test/seats/admin']);
+ assert.equal(disconnect.size,2);
  db.delete('test/seats/teacher');
  await join('teacher');
 });
@@ -94,7 +94,7 @@ test('class totals count connected students by class and exclude the teacher and
   vm.runInContext(part('const CLASS_NUMBERS','setInterval(() => {\n  if (!S.net) return;'),ctx);
   assert.equal(typeof ctx.countPlayerClasses,'function');
   const counts=ctx.countPlayerClasses(new Map([
-    ['teacher',{n:'7반 교사'}],['a',{n:'7반 학생'}],['b',{n:'7반 학생'}],
+    ['teacher',{n:'7반 교사'}],['admin',{n:'7반 관리자'}],['a',{n:'7반 학생'}],['b',{n:'7반 학생'}],
     ['c',{n:'14반 학생'}],['d',{n:'15반 학생'}],['bot1',{n:'2반 테스트',b:1}]
   ]));
   assert.equal(counts.length,14);

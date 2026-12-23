@@ -501,7 +501,7 @@ body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc
     </section>
     <section class="card entry-form" aria-label="골든벨 입장">
       <div class="entry-form-head"><span class="entry-eyebrow">01 / ENTRY</span><h2>입장 준비</h2><p>내 역할을 선택하고 운동장에 입장하세요.</p></div>
-      <div class="tabs" role="group" aria-label="입장 역할"><button id="tabS" class="on" aria-pressed="true"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg> 학생</button><button id="tabT" aria-pressed="false"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h13v12H10M15 8h3M15 11h3"/><circle cx="6" cy="10" r="3"/><path d="M1 22v-4a5 5 0 0 1 10 0v4"/></svg> 교사</button></div>
+      <div class="tabs" role="group" aria-label="입장 역할"><button id="tabS" class="on" aria-pressed="true"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/></svg> 학생</button><button id="tabT" aria-pressed="false"><svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h13v12H10M15 8h3M15 11h3"/><circle cx="6" cy="10" r="3"/><path d="M1 22v-4a5 5 0 0 1 10 0v4"/></svg> 교사·관리자</button></div>
       <div id="formS" role="group" aria-labelledby="tabS">
         <label class="f" for="inRoomS">방 코드</label><input id="inRoomS" class="inp" inputmode="numeric" maxlength="6" placeholder="선생님이 알려준 숫자" aria-describedby="roomHelp err" autocomplete="off"><p id="roomHelp" class="entry-help">선생님이 안내한 숫자 3~6자리를 입력하세요.</p>
         <label class="f" for="inName">이름</label><input id="inName" class="inp" maxlength="8" placeholder="이름 (8자 이내)" autocomplete="nickname" aria-describedby="err">
@@ -510,8 +510,8 @@ body.phone #game #quickActions #quickShove{position:absolute;right:0;bottom:calc
       </div>
       <div id="formT" role="group" aria-labelledby="tabT" hidden>
         <label class="f" for="inRoomT">방 코드 <span>(학생들에게 알려주세요)</span></label><input id="inRoomT" class="inp" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="err">
-        <label class="f" for="inPw">교사 비밀번호</label><input id="inPw" class="inp" type="password" placeholder="비밀번호" autocomplete="current-password" aria-describedby="err">
-        <button class="big" id="goT">교사로 입장 <svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+        <label class="f" for="inPw">교사·관리자 비밀번호</label><input id="inPw" class="inp" type="password" placeholder="비밀번호" autocomplete="current-password" aria-describedby="err">
+        <button class="big" id="goT">교사·관리자로 입장 <svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
       </div>
       <p id="entryStatus" class="entry-status" role="status" aria-live="polite"></p>
       <div class="err" id="err" role="alert" aria-live="assertive"></div>
@@ -761,7 +761,16 @@ const FIREBASE_CONFIG = {
   appId: "..."
 };
 */
-const TEACHER_PASSWORD = '1234';          // 교사 비밀번호 (꼭 바꿔서 쓰세요)
+const HOST_NAMES = {teacher:'선생님', admin:'관리자'};
+const HOST_PASSWORD_HASHES = {
+  teacher:'8655212ef44bb17786457fcd424028896d61005a6617e2251e967d5d625e90bc',
+  admin:'3bceaa551c7e1fec83bd0d6e4c0ab35c139859f1e1578eb803413c42bd8683ce'
+};
+async function hostRole(password){
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password));
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+  return Object.keys(HOST_PASSWORD_HASHES).find(id => HOST_PASSWORD_HASHES[id] === hex);
+}
 const SCHOOL_NAME = '목일중학교';   // 현관 간판에 들어갈 학교 이름
 
 /* ---------- 상수 ---------- */
@@ -859,14 +868,15 @@ async function makeFirebaseNet(room){
   const {D, db} = await firebaseDatabase();
   const base = 'oxplaza/' + room;
   let off = 0;
-  D.onValue(D.ref(db, '.info/serverTimeOffset'), s => off = s.val() || 0);
+  const clockSubscription=D.onValue(D.ref(db, '.info/serverTimeOffset'), s => off = s.val() || 0);
   const pr = D.ref(db, base + '/players');
-  const classCountsRef = D.ref(db, base + '/classCounts');
+  const roomRef = D.ref(db, base);
+  const gameRef = D.child(roomRef,'game');
   const token=uid();
-  let ticket,monitor,classCountsCleanup,lastPublishedCounts;
+  let ticket,hostId,hostCleanup,teacherPresent=false,connected=false,ready=false,lastPublishedCounts;
+  const subscriptions=[clockSubscription];
   async function reserve(group){
-    // Temporarily skip student seat reservations while keeping one host per room.
-    if(group!=='teacher')return;
+    if(!Object.hasOwn(HOST_NAMES,group))return;
     const seats=D.ref(db,base+'/seats/'+group);
     const own=D.child(seats,token);
     const cleanup=D.onDisconnect(own);
@@ -878,59 +888,92 @@ async function makeFirebaseNet(room){
         if(!members[token]&&Object.keys(members).length>=1)return;
         return {...members,[token]:true};
       },{applyLocally:false});
-      if(!result.committed)throw Error('이미 진행 교사가 있습니다.');
+      if(!result.committed)throw Error(group==='teacher'?'이미 진행 교사가 있습니다.':'이미 관리자가 있습니다.');
       ticket=own;
+      hostId=group;
     }catch(e){await cleanup.cancel();throw e}
   }
+  const isLead = () => ready && (hostId==='teacher' || !teacherPresent);
+  const hostPaths = () => ({
+    ['seats/'+hostId+'/'+token]:null, ['players/'+hostId]:null, ['hostClassCounts/'+hostId]:null
+  });
   return {
     reserve,
+    async prepare(){
+      if (!ticket) return;
+      hostCleanup=D.onDisconnect(roomRef);
+      try {
+        await hostCleanup.update(hostPaths());
+        const current = (await D.get(gameRef)).val();
+        if (current?.closed && Date.now()+off-current.closed < 4000)
+          throw Error('방을 닫는 중입니다. 잠시 뒤 다시 입장해 주세요.');
+        if (!current || current.closed)
+          await D.runTransaction(gameRef, game => {
+            if (!game || current?.closed && game.closed===current.closed) return normGame();
+          },{applyLocally:false});
+        subscriptions.push(D.onValue(D.child(roomRef,'seats/teacher'),snap=>{teacherPresent=!!snap.val();ready=true;}));
+      } catch(error) {
+        await hostCleanup.cancel();
+        await D.remove(ticket);
+        throw error;
+      }
+    },
     init(){
-      let offline=false,connected=false;
-      monitor=D.onValue(D.ref(db,'.info/connected'),snap=>{
-        if(!snap.val()){offline=connected;return}
-        if (!connected && ticket){
-          const cleanup = D.onDisconnect(classCountsRef);
-          cleanup.remove().then(() => { classCountsCleanup = cleanup; }).catch(console.error);
-        }
-        connected=true;
-        if(offline&&S.me&&!S.leaving){
+      subscriptions.push(D.onValue(D.ref(db,'.info/connected'),snap=>{
+        if(snap.val()){connected=true;return}
+        if(connected&&S.me&&!S.leaving){
           S.leaving=true;
           alert('연결이 끊겼습니다. 다시 입장해 주세요.');
           location.reload();
         }
-      });
+      }));
     },
+    isLead,
     onPlayer(cb){
-      D.onChildAdded(pr, s => cb(s.key, s.val()));
-      D.onChildChanged(pr, s => cb(s.key, s.val()));
-      D.onChildRemoved(pr, s => cb(s.key, null));
+      subscriptions.push(
+        D.onChildAdded(pr, s => cb(s.key, s.val())),
+        D.onChildChanged(pr, s => cb(s.key, s.val())),
+        D.onChildRemoved(pr, s => cb(s.key, null))
+      );
     },
-    onGame(cb){ D.onValue(D.ref(db, base + '/game'), s => cb(s.val())); },
+    onGame(cb){ subscriptions.push(D.onValue(gameRef, s => cb(s.val()))); },
     publishClassCounts(counts){
-      if (!classCountsCleanup) return;
+      if (!isLead()){lastPublishedCounts=undefined;return;}
       const key = counts.join(',');
       if (key === lastPublishedCounts) return;
       lastPublishedCounts = key;
-      D.set(classCountsRef, counts).catch(error => {
+      D.set(D.child(roomRef,'hostClassCounts/'+hostId), counts).catch(error => {
         if (lastPublishedCounts === key) lastPublishedCounts = undefined;
         console.error(error);
       });
     },
-    put(id, d){ const r = D.ref(db, base + '/players/' + id); D.set(r, d); D.onDisconnect(r).remove(); },
-    patch(id, p){ D.update(D.ref(db, base + '/players/' + id), p); },
-    del(id){
-      if(id===S.id){
-        monitor?.();
-        if(ticket){
-          D.remove(classCountsRef)
-            .then(() => classCountsCleanup?.cancel())
-            .finally(() => D.remove(ticket)).catch(console.error);
-        }
-      }
-      D.remove(D.ref(db, base + '/players/' + id));
+    put(id, d){
+      const r = D.child(pr,id);
+      if (id !== hostId) D.onDisconnect(r).remove();
+      return D.set(r,d);
     },
-    putGame(g){ D.set(D.ref(db, base + '/game'), g); },
-    clearRoom(){ return D.remove(D.ref(db, base)); },
+    patch(id, p){ D.update(D.child(pr,id), p); },
+    async del(id){
+      if(id===S.id) subscriptions.forEach(unsubscribe=>unsubscribe());
+      if(id===hostId){
+        await hostCleanup.cancel();
+        await D.update(roomRef,hostPaths());
+        return;
+      }
+      await D.remove(D.child(pr,id));
+    },
+    async putGame(g, previous){
+      const result = await D.runTransaction(gameRef, current => {
+        if (!current || current.closed || (current.revision||'')!==previous) return;
+        return g;
+      },{applyLocally:false});
+      return result.committed;
+    },
+    clearRoom(closed){
+      return D.runTransaction(roomRef, current => {
+        if (current?.game?.closed===closed) return {seats:current.seats,game:{closed}};
+      },{applyLocally:false});
+    },
     now(){ return Date.now() + off; }
   };
 }
@@ -941,7 +984,7 @@ async function makeFirebaseNet(room){
 function normGame(g){
   g = g || {};
   return {
-    recovery:g.recovery||null, phase: g.phase || 'lobby', round: g.round || 0, q: g.q || '', dur: g.dur || 15, endAt: g.endAt || 0,
+    revision:g.revision||'', questionId:g.questionId||'', lockAt:g.lockAt||0, recovery:g.recovery||null, phase: g.phase || 'lobby', round: g.round || 0, q: g.q || '', dur: g.dur || 15, endAt: g.endAt || 0,
     answer: g.answer || null, exp: g.exp || '', out: g.out || {}, lastOut: g.lastOut || {}, late: g.late || {},
     allRevive: !!g.allRevive, survivors: g.survivors ?? null, outCount: g.outCount || 0,
     winners: g.winners || null, winnerIds: g.winnerIds || {}, autoEndAt: g.autoEndAt || 0, notice: g.notice || null, closed: g.closed || 0,
@@ -952,18 +995,37 @@ function normGame(g){
 S.game = normGame();
 
 function setGame(g){              // 교사만 호출
+  if (S.leaving || S.game.closed || S.gameWrite) return;
   g = normGame(g);
-  S.net.putGame(clean(g));
-  applyGame(g);
+  if (!S.net.isLead){
+    S.net.putGame(clean(g));
+    applyGame(g);
+    return;
+  }
+  const previous = S.game.revision;
+  g.revision = uid();
+  S.gameWrite = true;
+  return S.net.putGame(clean(g),previous).catch(error=>{
+    console.error(error);
+    toast('경기 상태를 저장하지 못했어요. 다시 시도해 주세요.');
+    return false;
+  }).finally(()=>{S.gameWrite=false;});
 }
 
 function applyGame(raw){
   const g = normGame(raw);
   const prev = S.game; S.game = g;
   // 선생님이 방을 닫으면 학생은 모두 첫 화면으로
-  if (S.role === 'student' && g.closed && g.closed > S.joinT && !S.leaving){
+  if (g.closed && (S.role==='teacher' || g.closed > S.joinT) && !S.leaving){
     S.leaving = true; $('byeOverlay').hidden = false; sfx('win');
-    setTimeout(() => leaveRoom(false), 3000);
+    if (S.role === 'teacher'){
+      $('byeOverlay').querySelector('h3').textContent = '방을 닫았어요';
+      $('byeOverlay').querySelector('p').textContent = '모든 학생이 첫 화면으로 돌아가요. 수고하셨어요!';
+      setTimeout(async () => {
+        try { await S.net.clearRoom(g.closed); } catch (error) { console.error(error); }
+        leaveRoom();
+      }, 3500);
+    } else setTimeout(leaveRoom, 3000);
     return;
   }
   const event=$('contestEvent');
@@ -1015,7 +1077,7 @@ function applyGame(raw){
 function validAnswer(a, t){ return typeof a === 'string' && (t === 'mc' ? /^[1-4]$/ : /^[OX]$/).test(a); }
 function autoAnswer(){
   const p = S.pending, g = S.game;
-  if (!p?.autoJudge || p.round !== g.round || p.q !== g.q || p.t !== g.qtype) return null;
+  if (!p?.autoJudge || (p.questionId && p.questionId!==g.questionId) || p.round !== g.round || p.q !== g.q || p.t !== g.qtype) return null;
   return validAnswer(p.a, g.qtype) ? p.a : null;
 }
 function askQuestion(text, a, e, t='ox', opts=[]){
@@ -1025,24 +1087,34 @@ function askQuestion(text, a, e, t='ox', opts=[]){
   if (t === 'mc'){ opts = (opts || []).map(o => (o || '').trim()); if (opts.length !== 4 || opts.some(o => !o)) return toast('보기 4개를 모두 입력하세요'); }
   else opts = [];
   const g = S.game;
+  if (S.leaving || S.gameWrite || g.closed) return;
   if (['question','judging','locked'].includes(g.phase)) return toast('진행 중인 문제의 정답을 공개한 뒤에 출제할 수 있어요');
   const recovery=$('recoveryNext')?.checked ? Object.fromEntries([...S.players.keys()].filter(id=>g.out[id]&&!g.late[id]).map(id=>[id,1])) : null;
   if(recovery&&!Object.keys(recovery).length)return toast('부활할 탈락자가 없습니다.');
   const autoJudge = $('sJudgeMode').value === 'auto';
   if (autoJudge && !validAnswer(a, t)) return toast('자동 판정에는 사전 정답이 필요합니다. 정답을 지정하거나 설정에서 수동 판정을 선택하세요.');
   const dur = +$('sDur').value;
-  S.pending = {q:text, a, e:(e||'').trim(), t, o:opts, autoJudge, round:g.round+1};
-  try { localStorage.setItem('oxplaza_pending_' + S.room, JSON.stringify(S.pending)); } catch {}
-  S.usedQ.add(text); renderBank();
-  if(recovery)$('recoveryNext').checked=false;
+  const questionId = uid(), previousPending = S.pending;
+  S.pending = {questionId, q:text, a, e:(e||'').trim(), t, o:opts, autoJudge, round:g.round+1};
   const out={...g.out};
   if(recovery)for(const id of Object.keys(recovery))delete out[id];
-  setGame({...g, recovery,out, phase:'question', round:g.round+1, q:text, dur, endAt:S.net.now() + dur*1000 + 800,
+  const write = setGame({...g, questionId,recovery,out, phase:'question', round:g.round+1, q:text, dur, endAt:S.net.now() + dur*1000 + 800,
     answer:null, exp:'', lastOut:{}, allRevive:false, survivors:null, winners:null, winnerIds:{}, autoEndAt:0,
     picks:{}, pickN:{}, lockOut:0, qtype:t, opts});
-  addLog(`<b>Q${g.round+1}</b> ${t === 'mc' ? '[4지선다] ' : ''}${esc(text)}`);
-  setPanel(false);
-  return true;
+  const finish = committed => {
+    if (!committed){
+      S.pending = previousPending;
+      toast('다른 운영자가 경기 상태를 바꿨어요. 문항을 다시 출제할 수 있습니다.');
+      return false;
+    }
+    try { localStorage.setItem('oxplaza_pending_' + S.room + '_' + S.id, JSON.stringify(S.pending)); } catch {}
+    S.usedQ.add(text); renderBank();
+    if(recovery)$('recoveryNext').checked=false;
+    addLog(`<b>Q${g.round+1}</b> ${t === 'mc' ? '[4지선다] ' : ''}${esc(text)}`);
+    setPanel(false);
+    return true;
+  };
+  return write ? write.then(finish) : finish(true);
 }
 
 function pickSummary(n){ return Object.entries(n || {}).map(([k, v]) => `${ZLBL[k]} ${v}명`).join(' · '); }
@@ -1064,7 +1136,8 @@ function lockZones(){
 function judge(ans){
   const g = S.game; if (g.phase !== 'locked') return toast('시간이 끝난 뒤에 정답을 고를 수 있어요');
   if (!validAnswer(ans, g.qtype)) return toast('정답 형식을 확인하세요');
-  const pd = S.pending || {};
+  const pending = S.pending;
+  const pd = pending?.round===g.round && pending.q===g.q && (!pending.questionId || pending.questionId===g.questionId) ? pending : {};
   const exp = (!pd.a || pd.a === ans) ? (pd.e || '') : '';
   const alive = [...S.players.values()].filter(p => !g.out[p.id]);
   const wrong = alive.filter(p => (!g.recovery||g.recovery[p.id]) && g.picks[p.id] !== ans);
@@ -1107,8 +1180,25 @@ function sendNotice(text){
 
 function teacherTick(){
   const g = S.game, now = S.net.now();
-  if (g.phase === 'question' && now >= g.endAt){ setGame({...g, phase:'judging'}); setTimeout(lockZones, 900); sfx('lock'); }
-  else if (g.phase === 'locked'){ const answer = autoAnswer(); if (answer) judge(answer); }
+  if (S.leaving || g.closed || S.gameWrite || !S.me) return;
+  if (g.phase === 'locked'){ const answer = autoAnswer(); if (answer) judge(answer); }
+  const leading = !S.net.isLead || S.net.isLead();
+  if (S.lateStudents?.size){
+    for (const id of S.lateStudents)
+      if (!S.players.has(id) || g.out[id] || g.phase==='lobby') S.lateStudents.delete(id);
+    if (leading && g.round>0 && S.lateStudents.size){
+      const late = Object.fromEntries([...S.lateStudents].map(id=>[id,1]));
+      setGame({...g,out:{...g.out,...late},late:{...g.late,...late}});
+      return;
+    }
+  }
+  if (!leading) return;
+  if (g.phase === 'question' && now >= g.endAt){
+    setGame({...g, phase:'judging',lockAt:now+900});
+    if (!S.net.isLead) setTimeout(lockZones,900);
+    sfx('lock');
+  }
+  else if (g.phase === 'judging' && now >= (g.lockAt || g.endAt+900)) lockZones();
   else if (g.phase === 'reveal' && g.autoEndAt && now >= g.autoEndAt){ setGame({...g, phase:'end', autoEndAt:0}); }
 }
 
@@ -1161,7 +1251,7 @@ function botTick(dt){
 }
 function botEmote(b, k){ b.e = k; b.et = S.net.now(); S.net.patch(b.id, {e:k, et:b.et}); }
 setInterval(() => {
-  if (S.role !== 'teacher') return;
+  if (S.role !== 'teacher' || S.leaving) return;
   for (const b of S.bots){
     const x = Math.round(b.x), y = Math.round(b.y);
     if (x !== b.sx || y !== b.sy){ b.sx = x; b.sy = y; S.net.patch(b.id, {x, y}); }
@@ -1173,8 +1263,11 @@ setInterval(() => {
    ========================================================= */
 function onPlayer(id, d){
   if (S.owned.has(id) || id === S.id) return;
-  if (id === 'teacher'){                                  // 선생님 캐릭터 위치
-    if (d){ teacherNPC.x = d.x; teacherNPC.y = d.y; teacherNPC.e = d.e; teacherNPC.et = d.et; }
+  if (Object.hasOwn(HOST_NAMES,id)){
+    const host = hostAvatars[id];
+    host.active = !!d || id==='teacher';
+    if (d) Object.assign(host,{x:d.x,y:d.y,e:d.e,et:d.et});
+    else { host.e=''; host.et=0; }
     return;
   }
   if (!d){ S.players.delete(id); return; }
@@ -1186,7 +1279,7 @@ function onPlayer(id, d){
     // 게임 도중 들어온 학생은 응원석에서 시작
     const g = S.game;
     if (S.role === 'teacher' && performance.now() > S.readyAt && g.round > 0 && g.phase !== 'lobby' && !g.out[id])
-      setGame({...g, out:{...g.out, [id]:1}, late:{...g.late, [id]:1}});
+      (S.lateStudents ||= new Set()).add(id);
   }
   Object.assign(p, d);
   p.seen = Date.now();
@@ -1215,14 +1308,14 @@ function pushOut(p){
 }
 
 function sendPos(force){
-  if (!S.me) return;
+  if (!S.me || S.leaving) return;
   const x = Math.round(S.me.x), y = Math.round(S.me.y);
   if (force || x !== S.lastSent.x || y !== S.lastSent.y){ S.lastSent = {x, y}; S.net.patch(S.id, {x, y}); }
 }
 setInterval(() => { if (S.me) sendPos(false); }, 250);
 
 function doEmote(k){
-  if (!Object.hasOwn(EMO_ICON, k) || !S.me || performance.now() < S.emoteCool) return;
+  if (S.leaving || !Object.hasOwn(EMO_ICON, k) || !S.me || performance.now() < S.emoteCool) return;
   S.emoteCool = performance.now() + 700;
   S.me.e = k; S.me.et = S.net.now();
   if (AC && !S.mute && EMOTE_SFX[k]) EMOTE_SFX[k](AC.currentTime);
@@ -1251,8 +1344,8 @@ function shoveStep(me, dt, frozen, isT){
   }
   const off = !!g.shoveOff;
   if (S.shoveOffShown !== off){ S.shoveOffShown = off; for (const b of document.querySelectorAll('#quickShove,#emoteBar [data-k="shove"]')) b.hidden = off; }
-  for (const p of [...S.players.values(), teacherNPC]){
-    const teach = p === teacherNPC, id = teach ? 'teacher' : p.id;
+  for (const p of [...S.players.values(), ...Object.values(hostAvatars).filter(host=>host.active)]){
+    const id = p.id, teach = Object.hasOwn(HOST_NAMES,id);
     if (id === S.id || p.e !== 'shove' || !p.et || p.et <= (seen[id] || 0)) continue;
     seen[id] = p.et + (teach ? 400 : SHOVE.cool);       // also ignores repeats within the cooldown
     if (frozen || now - p.et > 1000) continue;
@@ -2122,7 +2215,7 @@ function animChar(p, v, dt, t, isTeacher){
   v.armL.rotation.set(fL, 0, -aL); v.armR.rotation.set(fR, 0, aR);
   v.band.visible = out; v.armL.pom.visible = v.armR.pom.visible = out;
   v.crown.visible = !isTeacher && !!S.game.winnerIds[p.id] && (S.game.phase === 'end' || S.game.phase === 'reveal');
-  setTag(v, isTeacher ? '선생님' : p.n, isTeacher ? 'teacher' : p.id === S.id ? 'me' : out ? 'out' : 'n');
+  setTag(v, p.n, isTeacher ? 'teacher' : p.id === S.id ? 'me' : out ? 'out' : 'n');
   v.tag.position.y = 3.35 + jy;
   if (anim){
     if (v.bubbleK !== anim){ v.bubble.material.map = getBubble(anim); v.bubble.material.needsUpdate = true; v.bubbleK = anim; }
@@ -2130,9 +2223,13 @@ function animChar(p, v, dt, t, isTeacher){
   } else v.bubble.visible = false;
 }
 
-const teacherNPC = {id:'T', n:'선생님', x:640, y:252, rx:640, ry:252, ang:0, e:'', et:0, walkT:0};
+const teacherNPC = {id:'teacher', n:HOST_NAMES.teacher, x:640, y:252, rx:640, ry:252, ang:0, e:'', et:0, walkT:0, active:true};
+const adminNPC = {...teacherNPC,id:'admin',n:HOST_NAMES.admin,x:720,rx:720,active:false};
+const hostAvatars = {teacher:teacherNPC,admin:adminNPC};
 $('arenaHud').insertAdjacentHTML('beforeend','<div id="contestEvent" role="status" hidden></div>');
 const teacherView = makeChar(teacherNPC, true);
+const adminView = makeChar(adminNPC, true);
+adminView.root.visible = false;
 function syncViews(dt, t){
   for (const [id, v] of S.views) if (!S.players.has(id)){ scene.remove(v.root); v.tag.material.map?.dispose(); S.views.delete(id); }
   for (const p of S.players.values()){
@@ -2141,6 +2238,8 @@ function syncViews(dt, t){
     animChar(p, v, dt, t, false);
   }
   animChar(teacherNPC, teacherView, dt, t, true);
+  adminView.root.visible = adminNPC.active;
+  if (adminNPC.active) animChar(adminNPC, adminView, dt, t, true);
 }
 
 /* ---------- 카메라 · 터치 ---------- */
@@ -2601,6 +2700,7 @@ function flowTick(){
   cueRound=g.round;cuePhase=g.phase;
   foldTick();
   if(!running&&!current)return;
+  if(S.gameWrite)return;
   if(g.phase==='lobby'&&current&&!current.sent)return stopFlow();
   if(g.closed||g.phase==='end'||g.autoEndAt||S.leaving||bankRef!==S.myBank)return stopFlow();
   if(arenaConnection==='재연결 중'){running=false;paintQueue();return}
@@ -2610,7 +2710,7 @@ function flowTick(){
       if(now-current.at>8000){stopFlow();toast('출제 응답을 확인하세요. 대기 목록을 유지합니다.')}
       return;
     }
-    if(g.round!==round||g.q!==item.q||g.qtype!==item.t||g.opts.join('\n')!==(item.o||[]).join('\n')){
+    if((current.questionId && g.questionId!==current.questionId)||g.round!==round||g.q!==item.q||g.qtype!==item.t||g.opts.join('\n')!==(item.o||[]).join('\n')){
       stopFlow();return;
     }
     if(current.sent){
@@ -2636,7 +2736,11 @@ function flowTick(){
     stopFlow();toast('문제는 500자, 보기는 180자 이내로 준비해 주세요.');return;
   }
   current={item,index,round:g.round+1,sent:true,at:now};
-  if(!askQuestion(item.q,item.a,item.e,item.t,item.o))return stopFlow();
+  const sending = current;
+  const sent = askQuestion(item.q,item.a,item.e,item.t,item.o);
+  if(!sent)return stopFlow();
+  current.questionId = S.pending?.questionId;
+  if (typeof sent.then==='function') sent.then(ok=>{if (!ok && current===sending) stopFlow();});
   paintQueue();
 }
 
@@ -2720,9 +2824,10 @@ function update(dt, t){
       S.lastTick = sec;
     }
   }
-  if (S.role === 'teacher') botTick(dt);
-  if (S.role === 'student'){
-    const p = teacherNPC, dx = p.x - p.rx, dy = p.y - p.ry, d = Math.hypot(dx, dy);
+  if (S.role === 'teacher' && !S.leaving) botTick(dt);
+  for (const p of Object.values(hostAvatars)){
+    if (!p.active || p===S.me) continue;
+    const dx = p.x - p.rx, dy = p.y - p.ry, d = Math.hypot(dx, dy);
     if (d > 260){ p.rx = p.x; p.ry = p.y; }
     else { const k = Math.min(1, dt*9); p.rx += dx*k; p.ry += dy*k; }
     p.walking = d > 2;
@@ -2881,7 +2986,7 @@ const CLASS_NUMBERS = Array.from({length:14}, (_, i) => i + 1);
 function countPlayerClasses(players){
   const counts = CLASS_NUMBERS.map(() => 0);
   for (const [id, player] of players){
-    if (id === 'teacher' || player.b) continue;
+    if (id === 'teacher' || id === 'admin' || player.b) continue;
     const match = /^(1[0-4]|[1-9])반 /.exec(player.n);
     if (match) counts[Number(match[1]) - 1]++;
   }
@@ -2899,7 +3004,7 @@ setInterval(() => {
 }, 250);
 
 function updatePanel(){
-  if (S.role !== 'teacher') return;
+  if (S.role !== 'teacher' || !S.net) return;
   $('tCount').textContent = `👥 ${S.players.size}명`;
   $('tAlive').textContent = `🙋 생존 ${aliveCount()}명`;
   const ph = {lobby:'대기 중', question:'문제 진행 중', judging:'울타리 닫는 중', locked:'정답 선택 대기', reveal:'정답 공개', end:'게임 종료'}[S.game.phase];
@@ -3129,10 +3234,10 @@ $('qlist').addEventListener('click', e => {
 });
 $('pgPrev').onclick = () => { S.qPage--; renderBank(); };
 $('pgNext').onclick = () => { S.qPage++; renderBank(); };
-$('cQ').onclick = () => {
+$('cQ').onclick = async () => {
   const q = $('cText').value.trim(), d = S.draft && S.draft.q === q && (S.draft.t === 'mc' ? 'mc' : 'ox') === S.wType ? S.draft : null;
   const opts = [...document.querySelectorAll('#cOpts input')].map(i => i.value.trim());
-  const sent = askQuestion(q, $('cAnswer').value || undefined, $('cExp').value.trim() || d?.e || '', S.wType, opts);
+  const sent = await askQuestion(q, $('cAnswer').value || undefined, $('cExp').value.trim() || d?.e || '', S.wType, opts);
   if (sent){ $('cAnswer').value = ''; $('cText').value = ''; $('cExp').value = ''; S.draft = null; document.querySelectorAll('#cOpts input').forEach(i => i.value = ''); }
 };
 $('revealBox').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) judge(b.dataset.a); });
@@ -3220,12 +3325,13 @@ function watchEntryClassCounts(){
     try {
       const {D, db} = await firebaseDatabase();
       if (!active) return;
-      unsubscribe = D.onValue(D.ref(db, 'oxplaza/' + room + '/classCounts'), snap => {
+      unsubscribe = D.onValue(D.ref(db, 'oxplaza/' + room + '/hostClassCounts'), snap => {
         if (!active) return;
-        const counts = snap.val();
+        const totals = snap.val();
+        const counts = totals?.teacher || totals?.admin;
         showCounts(counts);
         status.hidden = Boolean(counts);
-        status.textContent = '교사가 접속하면 반별 인원이 표시됩니다.';
+        status.textContent = '교사 또는 관리자가 접속하면 반별 인원이 표시됩니다.';
       }, () => { status.textContent = '반별 접속 인원을 불러올 수 없습니다.'; });
     } catch {
       if (active) status.textContent = '반별 접속 인원을 불러올 수 없습니다.';
@@ -3243,14 +3349,18 @@ $('modeInfo').innerHTML = DEMO
 ['inRoomS','inName'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('goS').click(); }));
 ['inRoomT','inPw'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('goT').click(); }));
 
-async function connect(room, isTeacher){
+async function connect(room, hostId){
   S.room = room;
-  const net=DEMO ? new DemoNet(room,isTeacher) : await makeFirebaseNet(room);
-  if(!DEMO)await net.reserve(isTeacher?'teacher':$('classNo').value);
+  const net=DEMO ? new DemoNet(room,!!hostId) : await makeFirebaseNet(room);
+  if(!DEMO && hostId){
+    await net.reserve(hostId);
+    await net.prepare();
+  }
   S.net=net;
-  S.net.onPlayer(onPlayer);
-  S.net.onGame(g => { if (S.role === 'teacher' && S.gotGame) return; S.gotGame = true; applyGame(g); });
   S.joinT = S.net.now();
+  S.readyAt = performance.now() + 3000;
+  S.net.onPlayer(onPlayer);
+  S.net.onGame(g => { if (g || !S.leaving) applyGame(g); });
   S.net.init();
 }
 
@@ -3286,17 +3396,20 @@ $('goT').onclick = async () => {
   unlockAudio();
   const room = $('inRoomT').value.trim();
   if (!/^\d{3,6}$/.test(room)) return $('err').textContent = '방 코드는 숫자 3~6자리로 정해주세요';
-  if ($('inPw').value !== TEACHER_PASSWORD) return $('err').textContent = '비밀번호가 맞지 않아요';
   if($('goS').disabled||$('goT').disabled)return;
   $('goT').disabled = true; $('goT').textContent = '연결 중…';
   try {
+    const role = await hostRole($('inPw').value);
+    if (!role){ $('err').textContent = '비밀번호가 맞지 않아요'; return; }
+    $('inPw').value = '';
     localStorage.setItem('oxplaza_room', room);
-    S.role = 'teacher'; S.id = 'teacher';
-    try { S.pending = JSON.parse(localStorage.getItem('oxplaza_pending_' + room) || 'null'); } catch {}
-    await connect(room, true);
-    S.readyAt = performance.now() + 3000;
-    if (DEMO) setGame(normGame());           // 데모: 새 방 시작
-    else setTimeout(() => { if (!S.gotGame || S.game.closed) setGame(normGame()); S.gotGame = true; }, 1500);
+    S.role = 'teacher'; S.id = role;
+    try {
+      const saved = localStorage.getItem('oxplaza_pending_' + room + '_' + role);
+      S.pending = JSON.parse(saved || (role==='teacher' && localStorage.getItem('oxplaza_pending_' + room)) || 'null');
+    } catch { S.pending = null; }
+    await connect(room, role);
+    if (DEMO) setGame(normGame());
     loadMyBank(); renderBank();
     $('tRoom').textContent = room;
     $('tQR').src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=6&data=' + encodeURIComponent(studentLink());
@@ -3306,7 +3419,8 @@ $('goT').onclick = async () => {
     enterGame();
   } catch (err){
     console.error(err); $('err').textContent = '연결에 실패했어요: ' + err.message;
-    $('goT').disabled = false; $('goT').textContent = '교사로 입장 👩‍🏫';
+  } finally {
+    $('goT').disabled = false; $('goT').textContent = '교사·관리자로 입장 →';
   }
 };
 
@@ -3414,24 +3528,18 @@ function askModal(ico, title, msg, btns){
 }
 $('cmodal').addEventListener('pointerdown', e => { if (e.target === $('cmodal')) $('cmodal').hidden = true; });
 
-function leaveRoom(){
+async function leaveRoom(){
   S.leaving = true;
   try {
-    if (S.role === 'student') S.net.del(S.id);
-    if (S.role === 'teacher'){ clearBots(); S.net.del('teacher'); }
-  } catch {}
+    if (S.role === 'teacher' && !S.game.closed) clearBots();
+    await S.net.del(S.id);
+  } catch (error) { console.error(error); }
   const base = location.href.split('?')[0].split('#')[0];
-  const back = S.role === 'student' && !S.game.closed ? base + '?room=' + S.room : base;
-  setTimeout(() => { location.href = back; }, 400);
+  location.href = S.role === 'student' && !S.game.closed ? base + '?room=' + S.room : base;
 }
-function closeRoom(){
-  setGame({...S.game, closed: S.net.now()});
-  addLog('🔒 방을 닫았어요');
-  setPanel(false);
-  $('byeOverlay').querySelector('h3').textContent = '방을 닫았어요';
-  $('byeOverlay').querySelector('p').textContent = '모든 학생이 첫 화면으로 돌아가요. 수고하셨어요!';
-  $('byeOverlay').hidden = false; sfx('win');
-  setTimeout(async () => { try { await S.net.clearRoom(); } catch {} leaveRoom(); }, 3500);
+async function closeRoom(){
+  const committed = await setGame({...S.game, closed: S.net.now()});
+  if (!committed && !DEMO && !S.leaving) toast('경기 상태가 변경됐어요. 방 닫기를 다시 눌러 주세요.');
 }
 function confirmClose(){
   askModal('🔒', '정말 방을 닫을까요?', '모든 학생이 첫 화면으로 나가고, 이 방의 기록은 지워져요. 되돌릴 수 없어요.', [
@@ -3472,8 +3580,9 @@ function enterGame(){
     toast(innerHeight > innerWidth ? '📱 화면을 가로로 돌리면 더 크게 보여요!' : `👋 ${S.me.n}님, 운동장에 들어왔어요!`);
   } else {
     // 선생님 캐릭터 : 방향키·바닥 클릭으로 이동, 숫자 1~8 또는 오른쪽 아래 버튼으로 동작
-    S.me = teacherNPC;
-    S.net.put('teacher', {n:'선생님', c:0, x:Math.round(teacherNPC.x), y:Math.round(teacherNPC.y), e:'', et:0, t:1});
+    S.me = hostAvatars[S.id];
+    S.me.active = true;
+    S.net.put(S.id, {n:S.me.n, c:0, x:Math.round(S.me.x), y:Math.round(S.me.y), e:'', et:0, t:1});
     $('emoteBar').hidden = false; $('emoteBar').classList.add('tch');
     $('emoteBar').innerHTML = EMOTES.map((e, i) => `<button data-k="${e.k}" title="${e.l} (${i+1})" aria-label="${e.l}"><span>${e.i}</span><small>${e.l}</small></button>`).join('');
     $('emoteBar').onclick = ev => { const b = ev.target.closest('button'); if (b) doEmote(b.dataset.k); };
