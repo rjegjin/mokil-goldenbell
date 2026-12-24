@@ -50,7 +50,7 @@ test('wave/jump use shared network action and cooldown; invalid action is ignore
 test('existing jump and wave visibly animate body and arm transforms',()=>{
   const s=setup();Object.assign(s.ctx,{NOW:()=>s.ctx.performance.now(),hash:()=>0,X3:x=>x,Z3:y=>y,groundH:()=>0,setTag(){},getBubble:()=>({})});
   vm.runInContext(part('function animChar(','const teacherNPC'),s.ctx);
-  const v={ang:0,root:{position:{set(){}}},body:{position:{},rotation:{}},upper:{rotation:{}},legL:{rotation:{}},legR:{rotation:{}},armL:{rotation:{set(){}},pom:{}},armR:{rotation:{set(x,y,z){this.z=z}},pom:{}},band:{},crown:{},tag:{position:{}},bubble:{material:{},scale:{set(){}},position:{}}};
+  const v={ang:0,root:{position:{set(){}}},body:{position:{},rotation:{}},upper:{rotation:{}},legL:{rotation:{}},legR:{rotation:{}},armL:{rotation:{set(){}},pom:{}},armR:{rotation:{set(x,y,z){this.z=z}},pom:{}},band:{},crown:{},tag:{position:{},renderOrder:10},bubble:{material:{},scale:{set(){}},position:{}}};
   s.S.game={...s.S.game,out:{},winnerIds:{}};
   s.ctx.doEmote('jump');s.advance(200);s.ctx.animChar(s.S.me,v,.016,0,true);assert(v.body.position.y>1);
   s.advance(701);s.ctx.doEmote('wave');s.advance(200);s.ctx.animChar(s.S.me,v,.016,0,true);assert(v.armR.rotation.z>2);
@@ -102,4 +102,35 @@ test('class totals count connected students by class and exclude the teacher and
   assert.equal(counts[1],0);
   assert.equal(counts[6],2);
   assert.equal(counts[13],1);
+});
+
+test('only operators can toggle a connected student by ID, including across matching names',()=>{
+  const controls={};
+  const S={role:'teacher',id:'teacher',owned:new Set(),players:new Map([
+    ['one',{id:'one',n:'7반 합성'}],['two',{id:'two',n:'7반 합성'}],['bot',{id:'bot',n:'연습',b:1}]
+  ]),game:{phase:'lobby',out:{}}};
+  const ctx=vm.createContext({S,HOST_NAMES:{teacher:'선생님',admin:'관리자'},esc:String,COLORS:['blue'],
+    $:id=>controls[id]??={hidden:false,querySelectorAll:()=>[]}});
+  vm.runInContext(part('/* ---------- 참석자 명단 ---------- */','/* ---------- 나가기 · 방 닫기 ---------- */')+
+    part('function removePlayer(','function teleport('),ctx);
+  ctx.toggleStudentHighlight('one');
+  assert.equal(S.highlightedStudentId,'one');
+  assert.match(controls.rAlive.innerHTML,/data-highlight-student="one"[^>]*aria-pressed="true"/);
+  assert.match(controls.rAlive.innerHTML,/data-highlight-student="two"[^>]*aria-pressed="false"/);
+  ctx.toggleStudentHighlight('bot');
+  assert.equal(S.highlightedStudentId,'one');
+  S.id='admin';
+  ctx.toggleStudentHighlight('two');
+  assert.equal(S.highlightedStudentId,'two');
+  ctx.toggleStudentHighlight('two');
+  assert.equal(S.highlightedStudentId,null);
+  ctx.toggleStudentHighlight('one');
+  ctx.onPlayer('one',null);
+  assert.equal(S.highlightedStudentId,null);
+  S.role='student';
+  S.id='two';
+  ctx.toggleStudentHighlight('two');
+  assert.equal(S.highlightedStudentId,null);
+  ctx.renderRoster();
+  assert.doesNotMatch(controls.rAlive.innerHTML,/data-highlight-student/);
 });

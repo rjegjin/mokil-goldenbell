@@ -128,6 +128,13 @@ body.phone #wm{display:none}
 .rlist small{margin-left:auto;font-size:11px;font-weight:900;padding:0 6px;border-radius:6px;color:#fff;line-height:17px}
 .rlist small.pO,.rlist small.p1{background:#3b82f6}.rlist small.pX,.rlist small.p4{background:#ef4444}.rlist small.p2{background:#16a34a}.rlist small.p3{background:#d9a006}
 .rlist .none{background:none;color:#94a3b8;font-weight:600;font-size:12px;justify-content:center}
+/* Student highlight in the Firebase operator roster. */
+#roster .rlist div.highlighted{background:#fef08a;color:#422006;box-shadow:inset 0 0 0 2px #a16207}
+#roster .rlist span{min-width:0;overflow-wrap:anywhere}
+#roster .rlist [data-highlight-student]{margin-left:auto;flex:none;border:1px solid #94a3b8;border-radius:6px;padding:2px 5px;background:#fff;color:#334155;font:inherit;font-size:11px;cursor:pointer}
+#roster .rlist small+[data-highlight-student]{margin-left:0}
+#roster .rlist [aria-pressed="true"]{background:#713f12;border-color:#713f12;color:#fff}
+#roster .rlist [data-highlight-student]:focus-visible{outline:2px solid #1d4ed8;outline-offset:1px}
 #rosterBtn.off{opacity:.6}
 @media (max-width:600px){#roster{width:150px;top:52px}.rlist div{font-size:12px;padding:3px 6px}}
 #cmodal,#byeOverlay{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);padding:16px}
@@ -820,7 +827,7 @@ const S = {
   keys:{}, joy:null, mute:false, bots:[], pending:null,
   effects:[], confetti:[], joinT:0, readyAt:0, lastTick:-1,
   log:[], myBank:[], usedQ:new Set(), panelOpen:true, lastSent:{x:-1,y:-1}, emoteCool:0,
-  views:new Map(), moveTarget:null
+  views:new Map(), moveTarget:null, highlightedStudentId:null
 };
 
 /* =========================================================
@@ -1262,6 +1269,11 @@ setInterval(() => {
 /* =========================================================
    플레이어
    ========================================================= */
+function removePlayer(id){
+  S.players.delete(id);
+  if (S.highlightedStudentId === id) S.highlightedStudentId = null;
+}
+
 function onPlayer(id, d){
   if (S.owned.has(id) || id === S.id) return;
   if (Object.hasOwn(HOST_NAMES,id)){
@@ -1271,7 +1283,7 @@ function onPlayer(id, d){
     else { host.e=''; host.et=0; }
     return;
   }
-  if (!d){ S.players.delete(id); return; }
+  if (!d){ removePlayer(id); return; }
   if (!d.n) return;
   let p = S.players.get(id);
   if (!p){
@@ -2123,11 +2135,13 @@ function makeNameTex(text, kind){
   return canvasTex(256, 64, c => {
     c.font = `900 30px ${FONT}`;
     const tw = Math.min(248, c.measureText(text).width + 28);
-    c.fillStyle = {me:'#facc15', out:'rgba(100,116,139,.92)', teacher:'#1e3a8a', n:'rgba(15,23,42,.82)'}[kind];
+    c.fillStyle = {highlight:'#fef08a', me:'#facc15', out:'rgba(100,116,139,.92)', teacher:'#1e3a8a', n:'rgba(15,23,42,.82)'}[kind];
     rr(c, 128 - tw/2, 8, tw, 48, 24); c.fill();
-    if (kind === 'me'){ c.lineWidth = 4; c.strokeStyle = '#0f172a'; c.stroke(); }
-    c.fillStyle = kind === 'me' ? '#0f172a' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(text, 128, 33);
+    const yellow = kind === 'me' || kind === 'highlight';
+    if (yellow){ c.lineWidth = 4; c.strokeStyle = '#0f172a'; c.stroke(); }
+    c.fillStyle = yellow ? '#0f172a' : '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (kind === 'highlight') c.fillText(text, 128, 33, tw - 20);
+    else c.fillText(text, 128, 33);
   });
 }
 const bubbleTex = {};
@@ -2216,7 +2230,12 @@ function animChar(p, v, dt, t, isTeacher){
   v.armL.rotation.set(fL, 0, -aL); v.armR.rotation.set(fR, 0, aR);
   v.band.visible = out; v.armL.pom.visible = v.armR.pom.visible = out;
   v.crown.visible = !isTeacher && !!S.game.winnerIds[p.id] && (S.game.phase === 'end' || S.game.phase === 'reveal');
-  setTag(v, p.n, isTeacher ? 'teacher' : p.id === S.id ? 'me' : out ? 'out' : 'n');
+  const highlighted = !isTeacher && S.role === 'teacher' && S.highlightedStudentId === p.id;
+  setTag(v, highlighted ? '★ ' + p.n : p.n, highlighted ? 'highlight' : isTeacher ? 'teacher' : p.id === S.id ? 'me' : out ? 'out' : 'n');
+  if (v.tag.renderOrder !== (highlighted ? 12 : 10)){
+    v.tag.renderOrder = highlighted ? 12 : 10;
+    v.tag.scale.set(highlighted ? 4.4 : 3.2, highlighted ? 1.1 : .8, 1);
+  }
   v.tag.position.y = 3.35 + jy;
   if (anim){
     if (v.bubbleK !== anim){ v.bubble.material.map = getBubble(anim); v.bubble.material.needsUpdate = true; v.bubbleK = anim; }
@@ -2992,7 +3011,7 @@ function aliveCount(){ let n = 0; for (const p of S.players.values()) if (!S.gam
 setInterval(() => {
   if (!S.net) return;
   // 데모 모드: 오래 응답 없는 플레이어 정리
-  if (DEMO) { const n = Date.now(); for (const [id, p] of S.players) if (!S.owned.has(id) && id !== S.id && n - (p.seen||n) > 7000) S.players.delete(id); }
+  if (DEMO) { const n = Date.now(); for (const [id, p] of S.players) if (!S.owned.has(id) && id !== S.id && n - (p.seen||n) > 7000) removePlayer(id); }
   $('hudInfo').textContent = document.body.classList.contains('phone') ? `🏫 ${S.room} · 👥 ${S.players.size} · 🙋 ${aliveCount()}` : `🏫 방 ${S.room} · 👥 ${S.players.size}명 · 🙋 생존 ${aliveCount()}명`;
   renderRoster();
   foldTick();
@@ -3491,15 +3510,28 @@ setInterval(updateOxGo, 200);
 
 /* ---------- 참석자 명단 ---------- */
 let rosterKey = '';
+function canHighlightStudent(p){
+  return S.role === 'teacher' && Object.hasOwn(HOST_NAMES, S.id) && !!p?.n && !p.b;
+}
+function toggleStudentHighlight(id){
+  if (!canHighlightStudent(S.players.get(id))) return;
+  S.highlightedStudentId = S.highlightedStudentId === id ? null : id;
+  renderRoster();
+}
 function renderRoster(){
   if ($('roster').hidden) return;
   const g = S.game, showPick = g.phase === 'locked';
   const all = [...S.players.values()].filter(p => p.n).sort((a, b) => a.n.localeCompare(b.n, 'ko'));
   const alive = all.filter(p => !g.out[p.id]), out = all.filter(p => g.out[p.id]);
-  const key = all.map(p => p.id + (g.out[p.id] ? 'x' : 'o') + (showPick ? g.picks[p.id] || '' : '') + p.n).join('|');
+  const key = JSON.stringify([S.role, S.id, S.highlightedStudentId, all.map(p => [p.id, p.n, p.c, p.b, !!g.out[p.id], showPick ? g.picks[p.id] : null])]);
   if (key === rosterKey) return; rosterKey = key;
-  const row = p => `<div class="${p.id === S.id ? 'me' : ''}"><i style="background:${COLORS[(p.c || 0) % COLORS.length]}"></i>${esc(p.n)}${
-    showPick && g.picks[p.id] ? `<small class="p${g.picks[p.id]}">${ZLBL[g.picks[p.id]]}</small>` : ''}</div>`;
+  const row = p => {
+    const highlighted = p.id === S.highlightedStudentId && canHighlightStudent(p);
+    const controls = canHighlightStudent(p)
+      ? `<button type="button" data-highlight-student="${esc(p.id)}" aria-pressed="${highlighted}" aria-label="${esc(p.n)} 강조 표시">${highlighted ? '해제' : '강조'}</button>` : '';
+    const pick = showPick && g.picks[p.id] ? `<small class="p${g.picks[p.id]}">${ZLBL[g.picks[p.id]]}</small>` : '';
+    return `<div class="${highlighted ? 'highlighted' : p.id === S.id ? 'me' : ''}"><i style="background:${COLORS[(p.c || 0) % COLORS.length]}"></i><span>${esc(p.n)}</span>${pick}${controls}</div>`;
+  };
   $('rAliveN').textContent = alive.length; $('rOutN').textContent = out.length;
   $('rAlive').innerHTML = alive.map(row).join('') || '<div class="none">아직 아무도 없어요</div>';
   $('rOut').innerHTML = out.map(row).join('') || '<div class="none">탈락자가 없어요</div>';
@@ -3510,6 +3542,13 @@ function setRoster(on){
   try { localStorage.setItem('oxplaza_roster_' + S.role, on ? '1' : '0'); } catch {}
 }
 $('rosterBtn').onclick = () => setRoster($('roster').hidden);
+$('roster').onclick = ev => {
+  const button = ev.target.closest('button[data-highlight-student]');
+  if (!button) return;
+  const id = button.dataset.highlightStudent;
+  toggleStudentHighlight(id);
+  $('roster').querySelector(`[data-highlight-student="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+};
 
 /* ---------- 나가기 · 방 닫기 ---------- */
 function askModal(ico, title, msg, btns){
