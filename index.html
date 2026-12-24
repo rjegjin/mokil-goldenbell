@@ -3532,9 +3532,11 @@ function renderRoster(){
     const pick = showPick && g.picks[p.id] ? `<small class="p${g.picks[p.id]}">${ZLBL[g.picks[p.id]]}</small>` : '';
     return `<div class="${highlighted ? 'highlighted' : p.id === S.id ? 'me' : ''}"><i style="background:${COLORS[(p.c || 0) % COLORS.length]}"></i><span>${esc(p.n)}</span>${pick}${controls}</div>`;
   };
+  const focusedId = document.activeElement?.dataset.highlightStudent;
   $('rAliveN').textContent = alive.length; $('rOutN').textContent = out.length;
   $('rAlive').innerHTML = alive.map(row).join('') || '<div class="none">아직 아무도 없어요</div>';
   $('rOut').innerHTML = out.map(row).join('') || '<div class="none">탈락자가 없어요</div>';
+  if (focusedId) $('roster').querySelector(`[data-highlight-student="${CSS.escape(focusedId)}"]`)?.focus({preventScroll:true});
 }
 function setRoster(on){
   $('roster').hidden = !on; $('rosterBtn').classList.toggle('off', !on);
@@ -3545,9 +3547,8 @@ $('rosterBtn').onclick = () => setRoster($('roster').hidden);
 $('roster').onclick = ev => {
   const button = ev.target.closest('button[data-highlight-student]');
   if (!button) return;
-  const id = button.dataset.highlightStudent;
-  toggleStudentHighlight(id);
-  $('roster').querySelector(`[data-highlight-student="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+  if (ev.detail > 0) button.blur();
+  toggleStudentHighlight(button.dataset.highlightStudent);
 };
 
 /* ---------- 나가기 · 방 닫기 ---------- */

@@ -109,7 +109,7 @@ test('only operators can toggle a connected student by ID, including across matc
   const S={role:'teacher',id:'teacher',owned:new Set(),players:new Map([
     ['one',{id:'one',n:'7반 합성'}],['two',{id:'two',n:'7반 합성'}],['bot',{id:'bot',n:'연습',b:1}]
   ]),game:{phase:'lobby',out:{}}};
-  const ctx=vm.createContext({S,HOST_NAMES:{teacher:'선생님',admin:'관리자'},esc:String,COLORS:['blue'],
+  const ctx=vm.createContext({S,document:{activeElement:null},HOST_NAMES:{teacher:'선생님',admin:'관리자'},esc:String,COLORS:['blue'],
     $:id=>controls[id]??={hidden:false,querySelectorAll:()=>[]}});
   vm.runInContext(part('/* ---------- 참석자 명단 ---------- */','/* ---------- 나가기 · 방 닫기 ---------- */')+
     part('function removePlayer(','function teleport('),ctx);
@@ -133,4 +133,43 @@ test('only operators can toggle a connected student by ID, including across matc
   assert.equal(S.highlightedStudentId,null);
   ctx.renderRoster();
   assert.doesNotMatch(controls.rAlive.innerHTML,/data-highlight-student/);
+});
+
+test('roster highlight preserves keyboard focus across changes and releases pointer focus',()=>{
+  const document={activeElement:null};
+  const S={role:'teacher',id:'teacher',players:new Map([
+    ['one',{id:'one',n:'7반 합성'}],['two',{id:'two',n:'7반 합성'}]
+  ]),game:{phase:'lobby',out:{}}};
+  const controls={};
+  const makeButton=id=>({
+    dataset:{highlightStudent:id},
+    closest(){return this;},
+    focus(){document.activeElement=this;},
+    blur(){document.activeElement=null;}
+  });
+  let buttons;
+  const renderButtons=html=>{
+    document.activeElement=null;
+    buttons=Object.fromEntries([...html.matchAll(/data-highlight-student="([^"]+)"/g)]
+      .map(match=>[match[1],makeButton(match[1])]));
+  };
+  controls.roster={hidden:false,querySelector:selector=>buttons[selector.split('"')[1]]};
+  controls.rAlive={set innerHTML(html){renderButtons(html);}};
+  const ctx=vm.createContext({S,document,CSS:{escape:String},HOST_NAMES:{teacher:'선생님'},
+    esc:String,COLORS:['blue'],$:id=>controls[id]??={}});
+  vm.runInContext(part('/* ---------- 참석자 명단 ---------- */','/* ---------- 나가기 · 방 닫기 ---------- */'),ctx);
+  ctx.renderRoster();
+  buttons.one.focus();
+  controls.roster.onclick({target:buttons.one,detail:1});
+  assert.equal(S.highlightedStudentId,'one');
+  assert.equal(document.activeElement,null);
+
+  buttons.one.focus();
+  controls.roster.onclick({target:buttons.one,detail:0});
+  assert.equal(S.highlightedStudentId,null);
+  assert.equal(document.activeElement,buttons.one);
+
+  S.players.delete('two');
+  ctx.renderRoster();
+  assert.equal(document.activeElement,buttons.one);
 });
